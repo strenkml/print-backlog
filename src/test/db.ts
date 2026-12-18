@@ -12,7 +12,7 @@ function testUrl(): string {
 
 /** Applies all migrations to the test database. */
 export async function migrateTestDb(): Promise<void> {
-  const sql = postgres(testUrl(), { max: 1 });
+  const sql = postgres(testUrl(), { max: 1, onnotice: () => {} });
   try {
     await migrate(drizzle(sql), { migrationsFolder: "./drizzle" });
   } finally {
@@ -22,7 +22,7 @@ export async function migrateTestDb(): Promise<void> {
 
 /** Truncates every table in the public schema of the test database. */
 export async function resetDb(): Promise<void> {
-  const sql = postgres(testUrl(), { max: 1 });
+  const sql = postgres(testUrl(), { max: 1, onnotice: () => {} });
   try {
     const tables = await sql<{ tablename: string }[]>`
       select tablename from pg_tables where schemaname = 'public'`;

@@ -1,0 +1,78 @@
+import { type SQL, eq } from "drizzle-orm";
+import { prints } from "@/db/schema";
+
+export type Permissions = {
+  canCreate: boolean;
+  canEditOwn: boolean;
+  canDeleteOwn: boolean;
+  canMove: boolean;
+  canComment: boolean;
+  canViewAll: boolean;
+};
+
+export type Actor = {
+  id: string;
+  role: "admin" | "member";
+  permissions: Permissions;
+};
+
+export type Action = "create" | "edit" | "delete" | "move" | "comment" | "view" | "admin";
+
+export const DEFAULT_MEMBER_PERMISSIONS: Permissions = {
+  canCreate: true,
+  canEditOwn: true,
+  canDeleteOwn: true,
+  canMove: false,
+  canComment: true,
+  canViewAll: false,
+};
+
+/** Resource is missing or not visible to the caller. Maps to HTTP 404. */
+export class NotFoundError extends Error {
+  constructor(message = "Not found") {
+    super(message);
+    this.name = "NotFoundError";
+  }
+}
+
+/** Caller can see the resource but may not perform the action. Maps to HTTP 403. */
+export class ForbiddenError extends Error {
+  constructor(message = "Forbidden") {
+    super(message);
+    this.name = "ForbiddenError";
+  }
+}
+
+/**
+ * Single source of truth for permission checks. Admins bypass every flag.
+ * Members act on their own prints; `canViewAll` widens view/comment/move but never edit/delete.
+ */
+export function can(actor: Actor, action: Action, print?: { requesterId: string }): boolean {
+  if (actor.role === "admin") return true;
+  const p = actor.permissions;
+  const isOwn = print ? print.requesterId === actor.id : true;
+  const canSee = isOwn || p.canViewAll;
+
+  switch (action) {
+    case "create":
+      return p.canCreate;
+    case "view":
+      return canSee;
+    case "edit":
+      return isOwn && p.canEditOwn;
+    case "delete":
+      return isOwn && p.canDeleteOwn;
+    case "comment":
+      return p.canComment && canSee;
+    case "move":
+      return p.canMove && canSee;
+    case "admin":
+      return false;
+  }
+}
+
+/** Row filter for print queries. `undefined` means unrestricted. Callers still filter soft-deletes. */
+export function visiblePrintsWhere(actor: Actor): SQL | undefined {
+  if (actor.role === "admin" || actor.permissions.canViewAll) return undefined;
+  return eq(prints.requesterId, actor.id);
+}
