@@ -130,7 +130,7 @@ mise exec -- pnpm dev                            # http://localhost:3000
 | Command | What it does |
 | --- | --- |
 | `pnpm test` | Vitest unit and service tests (real Postgres, `_test` database). |
-| `pnpm test:e2e` | Playwright end-to-end tests. |
+| `pnpm test:e2e` | Playwright end-to-end tests. Builds the app, resets the `_test` database, starts a mock ntfy server, and drives your installed Google Chrome (set `E2E_BUNDLED_BROWSER=1` to use Playwright's own browser after `pnpm exec playwright install chromium`). Don't run it at the same time as `pnpm test`: both use the `_test` database. |
 | `pnpm lint` / `pnpm typecheck` | ESLint and TypeScript. |
 | `pnpm db:generate` | Create a migration after changing `src/db/schema`. |
 

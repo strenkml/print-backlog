@@ -112,7 +112,12 @@ export async function setArchived(actor: Actor, id: string, archived: boolean): 
     const current = await loadVisible(tx, actor, id);
     if (!can(actor, "admin")) throw new ForbiddenError();
     if (Boolean(current.archivedAt) === archived) return;
-    await tx.update(prints).set({ archivedAt: archived ? new Date() : null }).where(eq(prints.id, id));
+    // Restoring restarts the archive timer; otherwise the next sweep would archive the card again at once.
+    const restart = !archived && current.completedAt ? { completedAt: new Date() } : {};
+    await tx
+      .update(prints)
+      .set({ archivedAt: archived ? new Date() : null, ...restart })
+      .where(eq(prints.id, id));
     await recordEvent(tx, { printId: id, actorId: actor.id, type: archived ? "archived" : "restored" });
   });
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSweeper, startArchiveSweep } from "./archive-sweep";
+import { createSweeper, sweepGapFromEnv, startArchiveSweep } from "./archive-sweep";
 
 afterEach(() => vi.useRealTimers());
 
@@ -75,5 +75,21 @@ describe("startArchiveSweep", () => {
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     stop();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("sweepGapFromEnv", () => {
+  it("defaults to one minute", () => {
+    expect(sweepGapFromEnv(undefined)).toBe(60_000);
+    expect(sweepGapFromEnv("")).toBe(60_000);
+  });
+  it("accepts zero and positive whole numbers of milliseconds", () => {
+    expect(sweepGapFromEnv("0")).toBe(0);
+    expect(sweepGapFromEnv("5000")).toBe(5000);
+  });
+  it("ignores junk and negatives", () => {
+    expect(sweepGapFromEnv("abc")).toBe(60_000);
+    expect(sweepGapFromEnv("-5")).toBe(60_000);
+    expect(sweepGapFromEnv("1.5")).toBe(60_000);
   });
 });

@@ -25,8 +25,16 @@ export function createSweeper(opts: { sweep: Sweep; minGapMs: number; now?: () =
   };
 }
 
+/** Minimum gap between board-load sweeps. ARCHIVE_SWEEP_MIN_GAP_MS overrides it (the end-to-end tests set 0). */
+export function sweepGapFromEnv(raw: string | undefined): number {
+  return raw && /^\d+$/.test(raw) ? Number(raw) : 60_000;
+}
+
 /** Used on board load: at most one sweep a minute, failures never reach the page. */
-export const sweepOnLoad = createSweeper({ sweep: () => sweepArchive(), minGapMs: 60_000 });
+export const sweepOnLoad = createSweeper({
+  sweep: () => sweepArchive(),
+  minGapMs: sweepGapFromEnv(process.env.ARCHIVE_SWEEP_MIN_GAP_MS),
+});
 
 /** Sweeps now and then every intervalMs. Returns a function that stops it. */
 export function startArchiveSweep(opts: { sweep?: Sweep; intervalMs?: number } = {}): () => void {

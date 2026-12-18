@@ -301,6 +301,31 @@ describe("archive", () => {
     expect(ev.meta).toMatchObject({ auto: true });
   });
 
+  it("restoring a swept print restarts its archive timer so the next sweep leaves it alone", async () => {
+    await db.update(appSettings).set({ archiveAfterDays: 14 });
+    const matt = await makeUser("admin");
+    const p = await createPrint(matt, validInput());
+    await movePrint(matt, p.id, { columnId: done.id, beforeId: null });
+    await db.update(prints).set({ completedAt: new Date("2026-12-01T00:00:00Z") }).where(eq(prints.id, p.id));
+    const now = new Date("2026-12-30T12:00:00Z");
+    expect(await sweepArchive(now)).toBe(1);
+
+    await setArchived(matt, p.id, false);
+    const restored = await db.select().from(prints).where(eq(prints.id, p.id));
+    expect(restored[0].archivedAt).toBeNull();
+    expect(restored[0].completedAt!.getTime()).toBeGreaterThan(Date.now() - 60_000);
+    expect(await sweepArchive(new Date())).toBe(0);
+    expect((await getPrint(matt, p.id)).archivedAt).toBeNull();
+  });
+
+  it("restoring a print that was never completed does not invent a completion time", async () => {
+    const matt = await makeUser("admin");
+    const p = await createPrint(matt, validInput());
+    await setArchived(matt, p.id, true);
+    await setArchived(matt, p.id, false);
+    expect((await db.select().from(prints).where(eq(prints.id, p.id)))[0].completedAt).toBeNull();
+  });
+
   it("sweepArchive skips soft-deleted cards", async () => {
     const matt = await makeUser("admin");
     const p = await createPrint(matt, validInput());

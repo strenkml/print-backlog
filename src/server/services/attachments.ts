@@ -44,13 +44,13 @@ export type AttachmentDTO = {
 };
 
 function uploadDir(): string {
-  return path.resolve(process.env.UPLOAD_DIR ?? "./uploads");
+  return path.resolve(/* turbopackIgnore: true */ process.env.UPLOAD_DIR ?? "./uploads");
 }
 
 /** Storage names are server-generated UUIDs; anything else never touches the filesystem. */
 function storageFile(storagePath: string, thumb = false): string {
   if (!/^[0-9a-f-]{36}$/.test(storagePath)) throw new NotFoundError();
-  return path.join(uploadDir(), thumb ? `${storagePath}.thumb.webp` : storagePath);
+  return path.join(/* turbopackIgnore: true */ uploadDir(), thumb ? `${storagePath}.thumb.webp` : storagePath);
 }
 
 /** Display name only: drops directories and control characters. Never used as a path. */
@@ -173,9 +173,9 @@ export async function getAttachmentStream(
   if (variant === "thumb" && att.kind !== "image") throw new NotFoundError();
   const file = storageFile(att.storagePath, variant === "thumb");
   try {
-    const { size } = await stat(file);
+    const { size } = await stat(/* turbopackIgnore: true */ file);
     return {
-      stream: createReadStream(file),
+      stream: createReadStream(/* turbopackIgnore: true */ file),
       filename: att.filename,
       mime: variant === "thumb" ? "image/webp" : att.mime,
       size,
