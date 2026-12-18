@@ -1,0 +1,143 @@
+# Print Backlog
+
+A small self-hosted board for tracking 3D prints. It replaces a shared Trello board: a kanban of prints, a login per person, and each person sees only their own prints (admins see everything). Every edit is kept in a history, and people hear about changes through an in-app bell and optional [ntfy](https://ntfy.sh) push notifications.
+
+## What it does
+
+- **Board:** drag cards between admin-editable columns (Backlog, Ready, Printing, Done by default). Search and filter by requester, material, printer, label, priority or needs-info.
+- **Print form:** title, link or Onshape location, material (PLA, PETG, TPU, ASA, ABS, other or no preference, each with a short description), color, quantity, priority, need-by date, labels, and photos or model files (STL, 3MF, STEP, OBJ, F3D).
+- **Checklist table:** for prints with several sizes, add your own columns (length, width, ...) and a quantity per row. Admins tick off how many of each row are printed, and the card shows progress.
+- **Permissions:** per user. For example, Dad can add, edit and delete his own prints but not move cards.
+- **History:** every change is recorded and shown as "Color: black → red".
+- **Comments and needs-info:** an admin can ask the requester a question; replying clears the flag.
+- **Reprint:** copies a print into the first column.
+- **Archive:** done prints are archived after a set number of days; admins can restore them.
+- **Notifications:** in-app bell (live) and ntfy push, with per-user switches.
+
+## Quick start (Docker)
+
+You need Docker with the compose plugin.
+
+```sh
+git clone https://github.com/strenkml/print-backlog.git
+cd print-backlog
+cp .env.example .env
+```
+
+Edit `.env` and set at least:
+
+| Variable | What to put |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Any long password. Used only between the app and its database. |
+| `BETTER_AUTH_SECRET` | A long random string: `openssl rand -base64 48` |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | The first admin. Password must be 12+ characters. |
+| `APP_URL` | The address you type in the browser, for example `http://192.168.1.20:3000`. |
+
+Then:
+
+```sh
+docker compose up --build -d
+```
+
+Open `APP_URL` and sign in as the admin. On every start the app applies database migrations and makes sure the default columns and the first admin exist (it never overwrites an existing user).
+
+### Environment variables
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD` | required | |
+| `BETTER_AUTH_SECRET` | required | Signs sessions. Changing it signs everyone out. |
+| `ADMIN_USERNAME` | `admin` | Created only if no user with this name exists. |
+| `ADMIN_PASSWORD` | required | Only used when creating the first admin. Change it in the app afterwards. |
+| `APP_URL` | `http://localhost:3000` | Public address. Must match what the browser uses, or sign-in is refused. An `https://` value turns on secure cookies. |
+| `APP_PORT` | `3000` | Port published on the host. |
+| `NTFY_SERVER_URL`, `NTFY_TOKEN` | empty | Defaults for push. Admin > Settings overrides them. |
+
+### First users
+
+1. Sign in as the admin and open **Admin > Users**.
+2. Add a user (username, display name, password of 12+ characters). Members start with: add, edit own, delete own, comment. Moving cards and seeing everyone's prints are off.
+3. Tick the boxes under their name to change what they can do. Changes apply immediately.
+4. Share the address and the password. They can change it under **Settings**.
+
+Disabling a user signs them out at once. A user who owns prints cannot be deleted, only disabled.
+
+### ntfy push
+
+1. Admin > Settings: set the ntfy server (`https://ntfy.sh`, or your own) and an access token if the server needs one.
+2. Each person opens **Settings**, picks a hard-to-guess topic (anyone who knows a topic name can read it), subscribes to it in the ntfy app, saves, then presses **Send test push**.
+
+## Putting it on the internet
+
+Run it behind a reverse proxy that terminates HTTPS, and set `APP_URL` to the public `https://` address.
+
+- The proxy must pass `Host` and set `X-Forwarded-For` to the real client address (overwrite it, don't append to a value from the client). Sign-in rate limiting uses that address.
+- Allow uploads up to 50 MB. nginx: `client_max_body_size 60m;`. Caddy has no default limit.
+- Live notifications use a long-lived response (`/api/events`). Turn off response buffering for it. nginx: `proxy_buffering off;` (the app also sends `X-Accel-Buffering: no`).
+- Only the app port needs to be reachable; the database is not published.
+
+Minimal nginx location:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 60m;
+    proxy_buffering off;
+}
+```
+
+Sign-in is limited to 5 attempts a minute per address. There is no public sign-up; only admins create accounts.
+
+## Backups
+
+Two things hold your data: the database and the uploads volume.
+
+```sh
+# database
+docker compose exec -T db pg_dump -U printbacklog printbacklog > printbacklog-$(date +%F).sql
+
+# uploads (photos and model files)
+docker run --rm -v print-backlog-prod_uploads:/data -v "$PWD":/backup alpine \
+  tar czf /backup/uploads-$(date +%F).tgz -C /data .
+```
+
+Restore the database with `docker compose exec -T db psql -U printbacklog printbacklog < dump.sql` into an empty database, and untar the uploads into the volume.
+
+## Updating
+
+```sh
+git pull
+docker compose up --build -d
+```
+
+Migrations run automatically on start. Take a backup first.
+
+## Development
+
+Tools are pinned with [mise](https://mise.jdx.dev) (`mise.toml`: Node 24, pnpm 12.27.0).
+
+```sh
+cp .env.example .env
+docker compose -f docker-compose.dev.yml up -d   # Postgres on :5433, plus a _test database
+mise exec -- pnpm install
+mise exec -- pnpm db:migrate && mise exec -- pnpm db:seed
+mise exec -- pnpm dev                            # http://localhost:3000
+```
+
+| Command | What it does |
+| --- | --- |
+| `pnpm test` | Vitest unit and service tests (real Postgres, `_test` database). |
+| `pnpm test:e2e` | Playwright end-to-end tests. |
+| `pnpm lint` / `pnpm typecheck` | ESLint and TypeScript. |
+| `pnpm db:generate` | Create a migration after changing `src/db/schema`. |
+
+All authorization lives in `src/server/authz.ts` and the services in `src/server/services/`. Client-side checks only hide buttons. A print you may not see answers 404, never 403.
+
+## Not built yet
+
+- Spoolman: show filament in stock next to the material and color pickers.
+- Import from a Trello export.
+- Two-factor sign-in.
