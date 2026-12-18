@@ -74,6 +74,16 @@ export function PrintCard({
         {canMove && <MoveMenu columns={columns} currentColumnId={card.columnId} onMove={onMove} />}
       </div>
 
+      {card.thumbnailId && (
+        // eslint-disable-next-line @next/next/no-img-element -- authenticated endpoint; the image optimizer cannot fetch it
+        <img
+          src={`/api/attachments/${card.thumbnailId}?variant=thumb`}
+          alt=""
+          loading="lazy"
+          className="mt-1.5 h-24 w-full rounded object-cover"
+        />
+      )}
+
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-600">
         <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium text-zinc-800">
           {materialLabel(card.material, card.materialOther)}

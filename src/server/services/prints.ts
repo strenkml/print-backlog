@@ -55,6 +55,7 @@ export async function listBoard(actor: Actor, filters: BoardFilters): Promise<{ 
       requesterName: user.name,
       rowQty: sql<number>`coalesce((select sum(r.qty) from print_table_rows r where r.print_id = ${prints.id}), 0)::int`,
       rowPrinted: sql<number>`coalesce((select sum(r.printed_count) from print_table_rows r where r.print_id = ${prints.id}), 0)::int`,
+      thumbnailId: sql<string | null>`(select a.id from attachments a where a.print_id = ${prints.id} and a.kind = 'image' order by a.created_at, a.id limit 1)`,
     })
     .from(prints)
     .innerJoin(user, eq(user.id, prints.requesterId))
@@ -92,6 +93,7 @@ export async function listBoard(actor: Actor, filters: BoardFilters): Promise<{ 
       labelIds: (labelsByPrint.get(p.id) ?? []).sort(),
       rowQty: r.rowQty,
       rowPrinted: r.rowPrinted,
+      thumbnailId: r.thumbnailId,
       archivedAt: p.archivedAt,
     };
     byColumn.set(p.columnId, [...(byColumn.get(p.columnId) ?? []), card]);

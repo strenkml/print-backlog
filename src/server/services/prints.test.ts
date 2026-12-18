@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { labels, printEvents, printLabels, prints } from "@/db/schema";
+import { attachments, labels, printEvents, printLabels, prints } from "@/db/schema";
 import { ForbiddenError, NotFoundError } from "@/server/authz";
 import { makeBoard, makeUser, validInput } from "@/test/factories";
 import { resetDb } from "@/test/db";
@@ -322,6 +322,26 @@ describe("listBoard", () => {
     expect(await titles({ material: "pla" })).toEqual(["pla-normal"]);
     expect(await titles({ priority: "urgent" })).toEqual(["petg-urgent"]);
     expect(await titles({ needsInfo: true })).toEqual([]);
+  });
+
+  it("gives each card the id of its first image attachment as thumbnailId", async () => {
+    const dad = await makeUser("member");
+    const withImg = await createPrint(dad, validInput({ title: "with" }));
+    const withModel = await createPrint(dad, validInput({ title: "model only" }));
+    const base = { uploaderId: dad.id, size: 1, storagePath: "x" };
+    await db.insert(attachments).values({ ...base, printId: withModel.id, filename: "a.stl", mime: "model/stl", kind: "model" });
+    const [second] = await db
+      .insert(attachments)
+      .values({ ...base, printId: withImg.id, filename: "b.png", mime: "image/png", kind: "image", createdAt: new Date("2026-01-02") })
+      .returning();
+    const [first] = await db
+      .insert(attachments)
+      .values({ ...base, printId: withImg.id, filename: "a.png", mime: "image/png", kind: "image", createdAt: new Date("2026-01-01") })
+      .returning();
+    const cards = (await listBoard(dad, {})).columns.flatMap((c) => c.cards);
+    expect(cards.find((c) => c.title === "with")?.thumbnailId).toBe(first.id);
+    expect(cards.find((c) => c.title === "with")?.thumbnailId).not.toBe(second.id);
+    expect(cards.find((c) => c.title === "model only")?.thumbnailId).toBeNull();
   });
 
   it("excludes archived prints unless includeArchived", async () => {

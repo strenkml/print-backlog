@@ -3,10 +3,12 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MATERIALS } from "@/lib/materials";
+import { uploadFiles } from "@/lib/upload";
 import { PrintForm } from "./print-form";
 
 afterEach(cleanup);
 
+vi.mock("@/lib/upload", () => ({ uploadFiles: vi.fn(async () => []) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const options = {
@@ -158,5 +160,36 @@ describe("table mode", () => {
     expect(sent.tableColumns).toHaveLength(1);
     expect(sent.tableRows).toHaveLength(1);
     expect(sent.tableRows[0]).toMatchObject({ qty: 1, printedCount: 0 });
+  });
+});
+
+describe("attachments on create", () => {
+  it("uploads staged files to the new print after it is created", async () => {
+    vi.mocked(uploadFiles).mockClear();
+    const { onSubmit, user } = setup();
+    await user.type(screen.getByLabelText("Title"), "Hook");
+    const photo = new File(["x"], "photo.png", { type: "image/png" });
+    await user.upload(screen.getByLabelText("Add files"), photo);
+    expect(screen.getByText("photo.png")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /create print/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(uploadFiles).toHaveBeenCalledWith("p1", [photo]));
+  });
+
+  it("lets you remove a staged file before submitting", async () => {
+    vi.mocked(uploadFiles).mockClear();
+    const { onSubmit, user } = setup();
+    await user.type(screen.getByLabelText("Title"), "Hook");
+    await user.upload(screen.getByLabelText("Add files"), new File(["x"], "photo.png", { type: "image/png" }));
+    await user.click(screen.getByRole("button", { name: "Remove photo.png" }));
+    expect(screen.queryByText("photo.png")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /create print/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(uploadFiles).not.toHaveBeenCalled();
+  });
+
+  it("does not offer the file picker in edit mode", () => {
+    setup({ mode: "edit" });
+    expect(screen.queryByLabelText("Add files")).toBeNull();
   });
 });

@@ -86,3 +86,11 @@ export class ValidationError extends Error {
     this.name = "ValidationError";
   }
 }
+
+/** Upload bigger than the allowed size. Maps to HTTP 413. */
+export class PayloadTooLargeError extends Error {
+  constructor(message = "That file is too large") {
+    super(message);
+    this.name = "PayloadTooLargeError";
+  }
+}

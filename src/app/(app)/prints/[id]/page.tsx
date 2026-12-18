@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AttachmentsSection } from "@/components/print/attachments";
 import { CommentsSection } from "@/components/print/comments";
 import { HistoryTimeline } from "@/components/print/history-timeline";
 import { PrintActions } from "@/components/print/print-actions";
@@ -9,6 +10,7 @@ import { formatEstimate, formatNeedBy, localDateString } from "@/lib/format";
 import { MATERIALS, materialLabel } from "@/lib/materials";
 import { printProgress } from "@/lib/progress";
 import { NotFoundError, can } from "@/server/authz";
+import { listAttachments } from "@/server/services/attachments";
 import { listComments, listHistory } from "@/server/services/comments";
 import { getFilterOptions, listColumns } from "@/server/services/lookups";
 import { getPrint } from "@/server/services/prints";
@@ -30,11 +32,12 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
     if (e instanceof NotFoundError) notFound();
     throw e;
   });
-  const [comments, history, options, columns] = await Promise.all([
+  const [comments, history, options, columns, attachments] = await Promise.all([
     listComments(actor, id),
     listHistory(actor, id),
     getFilterOptions(actor),
     listColumns(),
+    listAttachments(actor, id),
   ]);
 
   const admin = actor.role === "admin";
@@ -116,6 +119,8 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
           <TableProgress printId={print.id} columns={print.tableColumns} rows={print.tableRows} canEditPrinted={admin} />
         </section>
       )}
+
+      <AttachmentsSection printId={print.id} attachments={attachments} canEdit={can(actor, "edit", print)} />
 
       <CommentsSection printId={print.id} comments={comments} currentUserId={actor.id} canComment={can(actor, "comment", print)} needsInfo={print.needsInfo} />
 

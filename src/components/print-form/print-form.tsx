@@ -1,14 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link2, Table2 } from "lucide-react";
+import { Link2, Paperclip, Table2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { emptyPrintInput } from "@/lib/print-form-values";
+import { uploadFiles } from "@/lib/upload";
 import { type PrintInput, PRIORITIES, printInputSchema } from "@/lib/schemas/print";
 import type { ActionResult } from "@/server/action-result";
 import { MaterialPicker } from "./material-picker";
@@ -62,6 +64,7 @@ export function PrintForm({
 }) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [staged, setStaged] = useState<File[]>([]);
   const defaults = initial ?? emptyPrintInput();
   const [showTable, setShowTable] = useState(defaults.tableColumns.length > 0 || defaults.tableRows.length > 0);
 
@@ -84,6 +87,10 @@ export function PrintForm({
     setServerError(null);
     const res = await onSubmit(values);
     if (!res.ok) return setServerError(res.error);
+    if (staged.length > 0) {
+      const failures = await uploadFiles(res.data.id, staged);
+      if (failures.length > 0) toast.error(`Print saved, but some files failed: ${failures.join("; ")}`);
+    }
     router.push(`/prints/${res.data.id}`);
     router.refresh();
   }
@@ -225,6 +232,45 @@ export function PrintForm({
           <Field label="Estimated filament (grams)" htmlFor="estGrams" error={errors.estGrams?.message}>
             <Input id="estGrams" type="number" min={0} {...register("estGrams", optionalNumber)} />
           </Field>
+        </section>
+      )}
+
+      {mode === "create" && (
+        <section className="space-y-2">
+          <label htmlFor="attachments" className="flex items-center gap-1.5 text-sm font-medium">
+            <Paperclip className="size-4" /> Photos and model files
+          </label>
+          <input
+            id="attachments"
+            aria-label="Add files"
+            type="file"
+            multiple
+            accept=".png,.jpg,.jpeg,.webp,.gif,.stl,.3mf,.step,.stp,.obj,.f3d"
+            className="block text-sm"
+            onChange={(e) => {
+              const picked = Array.from(e.target.files ?? []);
+              setStaged((prev) => [...prev, ...picked]);
+              e.target.value = "";
+            }}
+          />
+          {staged.length > 0 && (
+            <ul className="space-y-1 text-sm">
+              {staged.map((f, i) => (
+                <li key={`${f.name}-${i}`} className="flex items-center gap-2">
+                  <span className="truncate">{f.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${f.name}`}
+                    className="text-zinc-500 hover:text-red-600"
+                    onClick={() => setStaged((prev) => prev.filter((_, j) => j !== i))}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-zinc-500">PNG, JPG, WebP, GIF, STL, 3MF, STEP, OBJ or F3D, up to 50 MB each.</p>
         </section>
       )}
 

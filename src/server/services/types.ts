@@ -59,6 +59,8 @@ export type BoardCard = {
   /** Sum of table row qty / printedCount; 0/0 when the print has no table rows. */
   rowQty: number;
   rowPrinted: number;
+  /** First image attachment, shown as the card thumbnail. */
+  thumbnailId: string | null;
   archivedAt: Date | null;
 };
 

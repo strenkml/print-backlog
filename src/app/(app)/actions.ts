@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { type ActionResult, toActionError } from "@/server/action-result";
 import { requireActor } from "@/server/session";
 import type { PrintInput } from "@/lib/schemas/print";
+import { removeAttachment } from "@/server/services/attachments";
 import { addComment, editComment } from "@/server/services/comments";
 import { duplicatePrint, setArchived, setNeedsInfo, setPrintedCount } from "@/server/services/print-actions";
 import { createPrint, deletePrint, movePrint, updatePrint } from "@/server/services/prints";
@@ -79,4 +80,7 @@ export async function editCommentAction(printId: string, commentId: string, body
 }
 export async function setPrintedAction(printId: string, rowId: string, printedCount: number) {
   return run(printId, (a) => setPrintedCount(a, printId, rowId, printedCount));
+}
+export async function removeAttachmentAction(printId: string, attachmentId: string) {
+  return run(printId, (a) => removeAttachment(a, attachmentId));
 }

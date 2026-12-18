@@ -27,6 +27,7 @@ const base: BoardCard = {
   labelIds: [],
   rowQty: 0,
   rowPrinted: 0,
+  thumbnailId: null,
   archivedAt: null,
 };
 const columns = [
@@ -121,6 +122,16 @@ describe("PrintCard", () => {
     );
     expect(screen.getByText("1h 30m · 40g")).toBeInTheDocument();
     expect(screen.getByText("gift")).toBeInTheDocument();
+  });
+
+  it("shows the thumbnail from the attachment endpoint, and none when there is no image", () => {
+    const { container, unmount } = render_({ thumbnailId: "a1b2" });
+    const img = container.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/api/attachments/a1b2?variant=thumb");
+    expect(img?.getAttribute("alt")).toBe("");
+    unmount();
+    const { container: c2 } = render_({ thumbnailId: null });
+    expect(c2.querySelector("img")).toBeNull();
   });
 
   it("has no drag handle and no Move-to menu without canMove", () => {
