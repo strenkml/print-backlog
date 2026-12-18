@@ -3,6 +3,16 @@ import { z } from "zod";
 export const MATERIALS = ["pla", "petg", "tpu", "asa", "abs", "other", "any"] as const;
 export const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
+function isHttpUrlOrEmpty(v: string): boolean {
+  if (v === "") return true;
+  try {
+    const u = new URL(v);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 const optionalText = (max: number) => z.string().trim().max(max).nullish();
 
 const tableColumnSchema = z.object({
@@ -25,9 +35,13 @@ const tableRowSchema = z
 
 export const printInputSchema = z
   .object({
-    title: z.string().trim().min(1).max(200),
+    title: z.string().trim().min(1, "Title is required").max(200),
     description: optionalText(5000),
-    sourceUrl: z.union([z.literal(""), z.url({ protocol: /^https?$/ })]).nullish(),
+    sourceUrl: z
+      .string()
+      .trim()
+      .refine(isHttpUrlOrEmpty, "Enter a full link starting with http:// or https://")
+      .nullish(),
     onshapeLocation: optionalText(300),
     material: z.enum(MATERIALS),
     materialOther: optionalText(60),
