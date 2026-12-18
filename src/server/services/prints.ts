@@ -4,7 +4,7 @@ import { boardColumns, printLabels, printTableRows, prints, user } from "@/db/sc
 import { type PrintInput } from "@/lib/schemas/print";
 import { type Actor, ForbiddenError, ValidationError, can, visiblePrintsWhere } from "@/server/authz";
 import { type PrintSnapshot, diffPrint } from "@/server/history";
-import { recordEvent } from "./events";
+import { recordEvent, transact } from "./events";
 import {
   UUID_RE,
   assertLabelsExist,
@@ -108,7 +108,7 @@ export async function createPrint(actor: Actor, raw: PrintInput): Promise<PrintD
   const admin = actor.role === "admin";
 
   return retryOnPositionConflict(() =>
-    db.transaction(async (tx) => {
+    transact(async (tx) => {
       const [first] = await tx.select().from(boardColumns).orderBy(asc(boardColumns.position)).limit(1);
       if (!first) throw new ValidationError("The board has no columns");
       await assertLabelsExist(tx, input.labelIds);
@@ -162,7 +162,7 @@ export async function updatePrint(actor: Actor, id: string, raw: PrintInput): Pr
   const input = parseInput(raw);
   const admin = actor.role === "admin";
 
-  return db.transaction(async (tx) => {
+  return transact(async (tx) => {
     const current = await loadVisible(tx, actor, id);
     if (!can(actor, "edit", current)) throw new ForbiddenError();
     const beforeDetail = await loadDetail(tx, id);
@@ -229,7 +229,7 @@ export async function movePrint(
   to: { columnId: string; beforeId: string | null },
 ): Promise<PrintDetail> {
   return retryOnPositionConflict(() =>
-    db.transaction(async (tx) => {
+    transact(async (tx) => {
       const current = await loadVisible(tx, actor, id);
       if (!can(actor, "move", current)) throw new ForbiddenError();
       if (!UUID_RE.test(to.columnId)) throw new ValidationError("Unknown column");
@@ -266,7 +266,7 @@ export async function movePrint(
 }
 
 export async function deletePrint(actor: Actor, id: string): Promise<void> {
-  await db.transaction(async (tx) => {
+  await transact(async (tx) => {
     const current = await loadVisible(tx, actor, id);
     if (!can(actor, "delete", current)) throw new ForbiddenError();
     await tx.update(prints).set({ deletedAt: new Date() }).where(eq(prints.id, id));

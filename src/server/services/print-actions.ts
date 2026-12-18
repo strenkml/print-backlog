@@ -1,8 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
-import { db } from "@/db";
 import { appSettings, attachments, boardColumns, printLabels, printTableRows, prints } from "@/db/schema";
 import { ForbiddenError, NotFoundError, ValidationError, type Actor, can } from "@/server/authz";
-import { recordEvent } from "./events";
+import { recordEvent, transact } from "./events";
 import { loadDetail, loadVisible, positionBefore, retryOnPositionConflict } from "./print-internals";
 import type { PrintDetail } from "./types";
 
@@ -15,7 +14,7 @@ export async function setPrintedCount(
   rowId: string,
   printedCount: number,
 ): Promise<PrintDetail> {
-  return db.transaction(async (tx) => {
+  return transact(async (tx) => {
     await loadVisible(tx, actor, printId);
     if (!can(actor, "admin")) throw new ForbiddenError();
     const [row] = await tx
@@ -44,7 +43,7 @@ export async function setPrintedCount(
 /** Reprint: new card in the first column with the same request. Requester stays the original requester. */
 export async function duplicatePrint(actor: Actor, id: string): Promise<PrintDetail> {
   return retryOnPositionConflict(() =>
-    db.transaction(async (tx) => {
+    transact(async (tx) => {
       const current = await loadVisible(tx, actor, id);
       if (!can(actor, "create")) throw new ForbiddenError();
       const src = await loadDetail(tx, current.id);
@@ -109,7 +108,7 @@ export async function duplicatePrint(actor: Actor, id: string): Promise<PrintDet
 }
 
 export async function setArchived(actor: Actor, id: string, archived: boolean): Promise<void> {
-  await db.transaction(async (tx) => {
+  await transact(async (tx) => {
     const current = await loadVisible(tx, actor, id);
     if (!can(actor, "admin")) throw new ForbiddenError();
     if (Boolean(current.archivedAt) === archived) return;
@@ -120,7 +119,7 @@ export async function setArchived(actor: Actor, id: string, archived: boolean): 
 
 /** Archives done cards older than app_settings.archiveAfterDays. Returns how many were archived. */
 export async function sweepArchive(now: Date = new Date()): Promise<number> {
-  return db.transaction(async (tx) => {
+  return transact(async (tx) => {
     const [settings] = await tx.select().from(appSettings);
     const days = settings?.archiveAfterDays ?? 14;
     const cutoff = new Date(now.getTime() - days * DAY_MS);
@@ -149,7 +148,7 @@ export async function sweepArchive(now: Date = new Date()): Promise<number> {
 
 /** Admin asks the requester for information (note) or clears the flag (note = null). */
 export async function setNeedsInfo(actor: Actor, id: string, note: string | null): Promise<void> {
-  await db.transaction(async (tx) => {
+  await transact(async (tx) => {
     await loadVisible(tx, actor, id);
     if (!can(actor, "admin")) throw new ForbiddenError();
     if (note === null) {
