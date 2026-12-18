@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { labels, printers, user } from "@/db/schema";
+import { boardColumns, labels, printers, user } from "@/db/schema";
 import { type Actor, can } from "@/server/authz";
 
 export type FilterOptions = {
@@ -20,4 +20,8 @@ export async function getFilterOptions(actor: Actor): Promise<FilterOptions> {
     db.select({ id: labels.id, name: labels.name, color: labels.color }).from(labels).orderBy(asc(labels.name)),
   ]);
   return { requesters, printers: printerRows, labels: labelRows };
+}
+
+export async function listColumns() {
+  return db.select().from(boardColumns).orderBy(asc(boardColumns.position));
 }

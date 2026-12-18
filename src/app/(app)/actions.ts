@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { type ActionResult, toActionError } from "@/server/action-result";
 import { requireActor } from "@/server/session";
 import type { PrintInput } from "@/lib/schemas/print";
-import { createPrint, movePrint, updatePrint } from "@/server/services/prints";
+import { addComment, editComment } from "@/server/services/comments";
+import { duplicatePrint, setArchived, setNeedsInfo, setPrintedCount } from "@/server/services/print-actions";
+import { createPrint, deletePrint, movePrint, updatePrint } from "@/server/services/prints";
 
 export async function moveAction(
   printId: string,
@@ -42,4 +44,39 @@ export async function updatePrintAction(id: string, values: PrintInput): Promise
   } catch (e) {
     return { ok: false, error: toActionError(e) };
   }
+}
+
+/** Runs a service call for the signed-in user and maps errors to an ActionResult. */
+async function run<T>(printId: string | null, fn: (actor: Awaited<ReturnType<typeof requireActor>>) => Promise<T>): Promise<ActionResult<T>> {
+  const actor = await requireActor();
+  try {
+    const data = await fn(actor);
+    revalidatePath("/");
+    if (printId) revalidatePath(`/prints/${printId}`);
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: toActionError(e) };
+  }
+}
+
+export async function duplicateAction(id: string) {
+  return run(null, async (a) => ({ id: (await duplicatePrint(a, id)).id }));
+}
+export async function archiveAction(id: string, archived: boolean) {
+  return run(id, (a) => setArchived(a, id, archived));
+}
+export async function deleteAction(id: string) {
+  return run(id, (a) => deletePrint(a, id));
+}
+export async function needsInfoAction(id: string, note: string | null) {
+  return run(id, (a) => setNeedsInfo(a, id, note));
+}
+export async function addCommentAction(printId: string, body: string) {
+  return run(printId, (a) => addComment(a, printId, body));
+}
+export async function editCommentAction(printId: string, commentId: string, body: string) {
+  return run(printId, (a) => editComment(a, commentId, body));
+}
+export async function setPrintedAction(printId: string, rowId: string, printedCount: number) {
+  return run(printId, (a) => setPrintedCount(a, printId, rowId, printedCount));
 }

@@ -1,0 +1,131 @@
+"use client";
+
+import { Archive, ArchiveRestore, Copy, HelpCircle, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { archiveAction, deleteAction, duplicateAction, needsInfoAction } from "@/app/(app)/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+export function PrintActions({
+  printId,
+  canEdit,
+  canDelete,
+  canDuplicate,
+  isAdmin,
+  archived,
+  needsInfo,
+}: {
+  printId: string;
+  canEdit: boolean;
+  canDelete: boolean;
+  canDuplicate: boolean;
+  isAdmin: boolean;
+  archived: boolean;
+  needsInfo: boolean;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [askInfo, setAskInfo] = useState(false);
+  const [note, setNote] = useState("");
+
+  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done: () => void) =>
+    start(async () => {
+      const res = await fn();
+      if (!res.ok) toast.error(res.error ?? "Something went wrong");
+      else done();
+    });
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {canEdit && (
+          <Button render={<Link href={`/prints/${printId}/edit`} />} nativeButton={false} variant="outline" size="sm">
+            <Pencil className="size-4" /> Edit
+          </Button>
+        )}
+        {canDuplicate && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const res = await duplicateAction(printId);
+                if (!res.ok) {
+                    toast.error(res.error);
+                    return;
+                  }
+                toast.success("Added a copy to the first column");
+                router.push(`/prints/${res.data.id}`);
+              })
+            }
+          >
+            <Copy className="size-4" /> Reprint
+          </Button>
+        )}
+        {isAdmin && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => run(() => archiveAction(printId, !archived), () => router.refresh())}
+            >
+              {archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
+              {archived ? "Restore" : "Archive"}
+            </Button>
+            {needsInfo ? (
+              <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => needsInfoAction(printId, null), () => router.refresh())}>
+                <HelpCircle className="size-4" /> Clear needs-info
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => setAskInfo((v) => !v)}>
+                <HelpCircle className="size-4" /> Needs info
+              </Button>
+            )}
+          </>
+        )}
+        {canDelete && !confirmDelete && (
+          <Button variant="ghost" size="sm" className="text-red-700" onClick={() => setConfirmDelete(true)}>
+            <Trash2 className="size-4" /> Delete
+          </Button>
+        )}
+      </div>
+
+      {confirmDelete && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded border border-red-200 bg-red-50 p-2 text-sm">
+          <span>Delete this print? It leaves the board; its history is kept.</span>
+          <Button size="sm" variant="destructive" disabled={pending} onClick={() => run(() => deleteAction(printId), () => router.replace("/"))}>
+            Delete
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+
+      {askInfo && !needsInfo && (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => needsInfoAction(printId, note), () => {
+              setAskInfo(false);
+              setNote("");
+              router.refresh();
+            });
+          }}
+        >
+          <Input aria-label="What do you need to know?" placeholder="What do you need to know?" value={note} onChange={(e) => setNote(e.target.value)} className="max-w-md" maxLength={500} />
+          <Button size="sm" type="submit" disabled={pending || !note.trim()}>
+            Ask
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

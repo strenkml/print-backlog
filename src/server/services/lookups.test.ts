@@ -3,7 +3,8 @@ import { db } from "@/db";
 import { labels, printers } from "@/db/schema";
 import { makeUser } from "@/test/factories";
 import { resetDb } from "@/test/db";
-import { getFilterOptions } from "./lookups";
+import { makeBoard } from "@/test/factories";
+import { getFilterOptions, listColumns } from "./lookups";
 
 beforeEach(async () => {
   await resetDb();
@@ -30,5 +31,14 @@ describe("getFilterOptions", () => {
     const o = await getFilterOptions(dad);
     expect(o.printers.map((p) => p.name)).toEqual(["A1", "MK4"]);
     expect(o.labels.map((l) => l.name)).toEqual(["car", "gift"]);
+  });
+});
+
+describe("listColumns", () => {
+  it("returns the board columns in order", async () => {
+    await makeBoard();
+    const cols = await listColumns();
+    expect(cols.map((c) => c.name)).toEqual(["Backlog", "Ready", "Printing", "Done"]);
+    expect(cols[3]).toMatchObject({ isDone: true });
   });
 });
