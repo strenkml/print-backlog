@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: printbacklog
+      POSTGRES_PASSWORD: printbacklog
+      POSTGRES_DB: printbacklog
+    ports:
+      - "5433:5432"
+    volumes:
+      - devpgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U printbacklog"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  devpgdata:
