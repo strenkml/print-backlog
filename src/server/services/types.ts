@@ -82,4 +82,6 @@ export type BoardFilters = {
   priority?: Priority;
   needsInfo?: boolean;
   includeArchived?: boolean;
+  /** Only archived prints (the archive page). Wins over includeArchived. */
+  archivedOnly?: boolean;
 };

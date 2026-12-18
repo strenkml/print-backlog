@@ -351,4 +351,39 @@ describe("listBoard", () => {
     expect((await listBoard(matt, {})).columns.flatMap((c) => c.cards)).toHaveLength(0);
     expect((await listBoard(matt, { includeArchived: true })).columns.flatMap((c) => c.cards)).toHaveLength(1);
   });
+
+  it("archivedOnly lists only archived prints", async () => {
+    const matt = await makeUser("admin");
+    const live = await createPrint(matt, validInput({ title: "live" }));
+    const old = await createPrint(matt, validInput({ title: "old" }));
+    await db.update(prints).set({ archivedAt: new Date() }).where(eq(prints.id, old.id));
+    const titles = async (f: object) => (await listBoard(matt, f)).columns.flatMap((c) => c.cards).map((c) => c.title).sort();
+    expect(await titles({ archivedOnly: true })).toEqual(["old"]);
+    expect(await titles({ includeArchived: true })).toEqual(["live", "old"]);
+    expect(await titles({})).toEqual(["live"]);
+    void live;
+  });
+
+  it("a member sees only their own archived prints", async () => {
+    const dad = await makeUser("member");
+    const sis = await makeUser("member");
+    const mine = await createPrint(dad, validInput({ title: "mine" }));
+    const hers = await createPrint(sis, validInput({ title: "hers" }));
+    await db.update(prints).set({ archivedAt: new Date() }).where(eq(prints.id, mine.id));
+    await db.update(prints).set({ archivedAt: new Date() }).where(eq(prints.id, hers.id));
+    const titles = async (who: typeof dad) =>
+      (await listBoard(who, { archivedOnly: true })).columns.flatMap((c) => c.cards).map((c) => c.title);
+    expect(await titles(dad)).toEqual(["mine"]);
+    expect(await titles(sis)).toEqual(["hers"]);
+  });
+
+  it("archived prints still respect search filters", async () => {
+    const matt = await makeUser("admin");
+    const a = await createPrint(matt, validInput({ title: "Phone stand" }));
+    const b = await createPrint(matt, validInput({ title: "Shelf bracket" }));
+    await db.update(prints).set({ archivedAt: new Date() }).where(eq(prints.id, a.id));
+    await db.update(prints).set({ archivedAt: new Date() }).where(eq(prints.id, b.id));
+    const cards = (await listBoard(matt, { archivedOnly: true, q: "shelf" })).columns.flatMap((c) => c.cards);
+    expect(cards.map((c) => c.title)).toEqual(["Shelf bracket"]);
+  });
 });

@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { boardColumns, printLabels, printTableRows, prints, user } from "@/db/schema";
 import { type PrintInput } from "@/lib/schemas/print";
@@ -32,7 +32,7 @@ export async function listBoard(actor: Actor, filters: BoardFilters): Promise<{ 
   const where = and(
     isNull(prints.deletedAt),
     visiblePrintsWhere(actor),
-    filters.includeArchived ? undefined : isNull(prints.archivedAt),
+    filters.archivedOnly ? isNotNull(prints.archivedAt) : filters.includeArchived ? undefined : isNull(prints.archivedAt),
     like ? or(ilike(prints.title, like), ilike(prints.description, like)) : undefined,
     filters.requesterId ? eq(prints.requesterId, filters.requesterId) : undefined,
     filters.material ? eq(prints.material, filters.material) : undefined,
