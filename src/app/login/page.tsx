@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { safeNext } from "@/lib/safe-next";
 
 function LoginForm() {
   const router = useRouter();
@@ -24,8 +25,7 @@ function LoginForm() {
       setError(error.status === 429 ? "Too many attempts. Wait a minute." : "Wrong username or password.");
       return;
     }
-    const next = params.get("next");
-    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+    router.replace(safeNext(params.get("next")));
     router.refresh();
   }
 
