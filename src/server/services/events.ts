@@ -6,7 +6,8 @@ export type PrintEventRow = typeof printEvents.$inferSelect;
 
 export type RecordEventInput = {
   printId: string;
-  actorId: string;
+  /** null = system action */
+  actorId: string | null;
   type: PrintEventType;
   diff?: DiffEntry[];
   meta?: Record<string, unknown>;

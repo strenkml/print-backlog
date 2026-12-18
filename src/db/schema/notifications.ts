@@ -27,9 +27,8 @@ export const printEvents = pgTable(
     printId: uuid("print_id")
       .notNull()
       .references(() => prints.id),
-    actorId: text("actor_id")
-      .notNull()
-      .references(() => user.id),
+    /** Null = system action (e.g. the archive sweep). */
+    actorId: text("actor_id").references(() => user.id),
     type: printEventTypeEnum("type").notNull(),
     diff: jsonb("diff").$type<DiffEntry[]>().notNull().default([]),
     meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
