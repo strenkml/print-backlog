@@ -3,14 +3,16 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { account, boardColumns, prints, session, user, userPermissions } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { DEFAULT_MEMBER_PERMISSIONS, type Actor, ForbiddenError } from "@/server/authz";
+import { DEFAULT_MEMBER_PERMISSIONS, type Actor, ForbiddenError, NotFoundError, ValidationError } from "@/server/authz";
 import { resetDb } from "@/test/db";
 import {
   createUser,
   deleteUser,
+  listUsers,
   loadActor,
   resetPassword,
   setUserBanned,
+  setUserRole,
   updatePermissions,
 } from "./users";
 
@@ -170,5 +172,47 @@ describe("deleteUser", () => {
     const { id } = await newDad(admin);
     await expect(deleteUser(memberActor(id), id)).rejects.toBeInstanceOf(ForbiddenError);
     await expect(deleteUser(admin, admin.id)).rejects.toThrow();
+  });
+});
+
+describe("listUsers", () => {
+  it("rejects a non-admin caller", async () => {
+    await expect(listUsers(memberActor("x"))).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("lists everyone with role, state, permissions and print count, never any password data", async () => {
+    const { id } = await newDad(admin, { permissions: { canMove: true } });
+    await setUserBanned(admin, id, true);
+    const rows = await listUsers(admin);
+    expect(rows.map((r) => r.username)).toEqual(["dad", "matt"]);
+    const dad = rows.find((r) => r.username === "dad")!;
+    expect(dad).toMatchObject({ id, name: "Dad", role: "member", banned: true, printCount: 0 });
+    expect(dad.permissions).toMatchObject({ ...DEFAULT_MEMBER_PERMISSIONS, canMove: true });
+    expect(JSON.stringify(rows)).not.toMatch(/password|hash/i);
+  });
+});
+
+describe("setUserRole", () => {
+  it("rejects a non-admin caller", async () => {
+    const { id } = await newDad(admin);
+    await expect(setUserRole(memberActor("x"), id, "admin")).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("promotes and demotes another user", async () => {
+    const { id } = await newDad(admin);
+    await setUserRole(admin, id, "admin");
+    expect((await db.select().from(user).where(eq(user.id, id)))[0].role).toBe("admin");
+    await setUserRole(admin, id, "member");
+    expect((await db.select().from(user).where(eq(user.id, id)))[0].role).toBe("member");
+  });
+
+  it("will not let you change your own role (no locking yourself out)", async () => {
+    await expect(setUserRole(admin, admin.id, "member")).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("rejects an unknown role and an unknown user", async () => {
+    const { id } = await newDad(admin);
+    await expect(setUserRole(admin, id, "owner" as never)).rejects.toBeInstanceOf(ValidationError);
+    await expect(setUserRole(admin, "nobody", "admin")).rejects.toBeInstanceOf(NotFoundError);
   });
 });

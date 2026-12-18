@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { type ActionResult, toActionError } from "@/server/action-result";
 import { requireActor } from "@/server/session";
 import type { PrintInput } from "@/lib/schemas/print";
+import { markRead } from "@/server/services/notifications";
 import { removeAttachment } from "@/server/services/attachments";
 import { addComment, editComment } from "@/server/services/comments";
 import { duplicatePrint, setArchived, setNeedsInfo, setPrintedCount } from "@/server/services/print-actions";
@@ -83,4 +84,14 @@ export async function setPrintedAction(printId: string, rowId: string, printedCo
 }
 export async function removeAttachmentAction(printId: string, attachmentId: string) {
   return run(printId, (a) => removeAttachment(a, attachmentId));
+}
+
+export async function markReadAction(ids: string[] | "all"): Promise<ActionResult<void>> {
+  const actor = await requireActor();
+  try {
+    await markRead(actor, ids);
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return { ok: false, error: toActionError(e) };
+  }
 }

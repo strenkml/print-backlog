@@ -1,4 +1,4 @@
-import { and, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { account, prints, session, user, userPermissions } from "@/db/schema";
@@ -7,6 +7,7 @@ import {
   type Actor,
   DEFAULT_MEMBER_PERMISSIONS,
   ForbiddenError,
+  NotFoundError,
   type Permissions,
   ValidationError,
   can,
@@ -133,4 +134,52 @@ export async function deleteUser(actor: Actor, userId: string): Promise<void> {
     if (code === "23503") throw new ValidationError(msg);
     throw e;
   }
+}
+
+export type UserRow = {
+  id: string;
+  username: string;
+  name: string;
+  role: "admin" | "member";
+  banned: boolean;
+  permissions: Permissions;
+  printCount: number;
+};
+
+export async function listUsers(actor: Actor): Promise<UserRow[]> {
+  requireAdmin(actor);
+  const rows = await db
+    .select({
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      role: user.role,
+      banned: user.banned,
+      p: userPermissions,
+      printCount: sql<number>`(select count(*) from prints where prints.requester_id = ${user.id} and prints.deleted_at is null)::int`,
+    })
+    .from(user)
+    .leftJoin(userPermissions, eq(userPermissions.userId, user.id))
+    .orderBy(asc(user.username));
+  return rows.map((r) => {
+    const { userId: _omit, ...perms } = r.p ?? { userId: r.id, ...DEFAULT_MEMBER_PERMISSIONS };
+    void _omit;
+    return {
+      id: r.id,
+      username: r.username ?? r.name,
+      name: r.name,
+      role: r.role === "admin" ? "admin" : "member",
+      banned: Boolean(r.banned),
+      permissions: perms as Permissions,
+      printCount: r.printCount,
+    };
+  });
+}
+
+export async function setUserRole(actor: Actor, userId: string, role: "admin" | "member"): Promise<void> {
+  requireAdmin(actor);
+  if (role !== "admin" && role !== "member") throw new ValidationError("Unknown role");
+  if (userId === actor.id) throw new ValidationError("You cannot change your own role");
+  const res = await db.update(user).set({ role }).where(eq(user.id, userId)).returning({ id: user.id });
+  if (res.length === 0) throw new NotFoundError();
 }

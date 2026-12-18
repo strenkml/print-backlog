@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { NotificationBell } from "@/components/notifications/bell";
 import { SignOutButton } from "@/components/sign-out-button";
+import { listNotifications, unreadCount } from "@/server/services/notifications";
 import { requireActor } from "@/server/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const actor = await requireActor();
+  const [recent, unread] = await Promise.all([listNotifications(actor, { limit: 30 }), unreadCount(actor)]);
   const nav = [
     { href: "/", label: "Board" },
     { href: "/archive", label: "Archive" },
@@ -25,6 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm text-zinc-600">
+            <NotificationBell initial={recent} initialUnread={unread} />
             <span>{actor.name}</span>
             <SignOutButton />
           </div>
