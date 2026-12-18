@@ -76,3 +76,11 @@ export function visiblePrintsWhere(actor: Actor): SQL | undefined {
   if (actor.role === "admin" || actor.permissions.canViewAll) return undefined;
   return eq(prints.requesterId, actor.id);
 }
+
+/** Input rejected by a service (bad value, rule violation). Maps to HTTP 400/422. */
+export class ValidationError extends Error {
+  constructor(message = "Invalid input") {
+    super(message);
+    this.name = "ValidationError";
+  }
+}
