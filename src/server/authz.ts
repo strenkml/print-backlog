@@ -12,6 +12,8 @@ export type Permissions = {
 
 export type Actor = {
   id: string;
+  /** Display name; absent for actors built by hand in tests. */
+  name?: string;
   role: "admin" | "member";
   permissions: Permissions;
 };

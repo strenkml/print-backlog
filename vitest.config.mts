@@ -9,6 +9,7 @@ export default defineConfig(() => ({
     fileParallelism: false,
     environment: "node",
     globalSetup: ["./src/test/global-setup.ts"],
+    setupFiles: ["./src/test/setup-dom.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
   },
 }));

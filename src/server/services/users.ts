@@ -37,6 +37,7 @@ export async function loadActor(userId: string): Promise<Actor | null> {
   void _omit;
   return {
     id: row.u.id,
+    name: row.u.name,
     role: row.u.role === "admin" ? "admin" : "member",
     permissions: perms as Permissions,
   };

@@ -6,12 +6,13 @@ import { labels, printLabels, printTableRows, prints, user } from "@/db/schema";
 import { type PrintInput, normalizePrintInput, printInputSchema } from "@/lib/schemas/print";
 import { type Actor, NotFoundError, ValidationError, visiblePrintsWhere } from "@/server/authz";
 import type { PrintSnapshot } from "@/server/history";
+import { UUID_RE } from "@/lib/uuid";
 import type { PrintDetail } from "./types";
 
 export type Conn = Db | Tx;
 export type PrintRow = typeof prints.$inferSelect;
 
-export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export { UUID_RE };
 
 
 export function parseInput(raw: PrintInput) {
