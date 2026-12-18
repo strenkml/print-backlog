@@ -67,6 +67,54 @@ Disabling a user signs them out at once. A user who owns prints cannot be delete
 1. Admin > Settings: set the ntfy server (`https://ntfy.sh`, or your own) and an access token if the server needs one.
 2. Each person opens **Settings**, picks a hard-to-guess topic (anyone who knows a topic name can read it), subscribes to it in the ntfy app, saves, then presses **Send test push**.
 
+## Unraid (or any host with an external database)
+
+The image is published to GitHub Container Registry on every push to `main`: `ghcr.io/strenkml/print-backlog:latest`. If the package is private, make it public in the GitHub package settings, or run `docker login ghcr.io` on the Unraid box first.
+
+You need a **PostgreSQL 17** server the container can reach (another Unraid container, or any host). Create a database and a user that owns it:
+
+```sql
+CREATE USER printbacklog WITH PASSWORD 'choose-a-password';
+CREATE DATABASE printbacklog OWNER printbacklog;
+```
+
+Then add a container in the Unraid Docker tab (Add Container):
+
+| Field | Value |
+| --- | --- |
+| Repository | `ghcr.io/strenkml/print-backlog:latest` |
+| Network type | Bridge |
+| Port (container 3000) | Host port of your choice, for example `3000` |
+| Path (container `/data/uploads`) | `/mnt/user/appdata/print-backlog/uploads`, access mode Read/Write |
+
+Variables to add:
+
+| Variable | Required | Value |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | `postgres://printbacklog:PASSWORD@DB_HOST:5432/printbacklog`. `DB_HOST` is the Unraid IP or the database container's address. URL-encode special characters in the password (`@` becomes `%40`, `/` becomes `%2F`). |
+| `BETTER_AUTH_SECRET` | yes | A long random string: `openssl rand -base64 48`. Changing it signs everyone out. |
+| `APP_URL` | yes | The address you type in the browser, for example `http://192.168.1.20:3000` or `https://prints.example.com`. It must match exactly, or sign-in is refused. An `https://` value turns on secure cookies. |
+| `ADMIN_USERNAME` | yes, first start | Name of the first admin. Created only if no user with that name exists. |
+| `ADMIN_PASSWORD` | yes, first start | Password for the first admin, 12+ characters. Ignored once the admin exists; change it in the app afterwards. |
+| `NTFY_SERVER_URL`, `NTFY_TOKEN` | no | Defaults for push. Admin > Settings overrides them. |
+
+`BETTER_AUTH_URL` is optional and defaults to `APP_URL`. `UPLOAD_DIR` is already `/data/uploads` in the image; leave it.
+
+On start the container applies database migrations, creates the default columns and the first admin, then serves on port 3000. The Docker tab shows it as healthy once `/api/health` answers.
+
+**Upload folder permissions.** The app runs as user `node` (uid 1000), but Unraid creates appdata folders as `nobody` (uid 99). If uploads fail with a permission error, run this once in the Unraid terminal:
+
+```sh
+mkdir -p /mnt/user/appdata/print-backlog/uploads
+chown -R 1000:1000 /mnt/user/appdata/print-backlog
+```
+
+**Updating.** Use Check for Updates and Apply Update in the Docker tab. Migrations run on start. Back up the database first.
+
+**Backups.** Back up the `appdata/print-backlog/uploads` folder and dump the database with `pg_dump` from wherever Postgres runs.
+
+For internet access put a reverse proxy in front (see below) and set `APP_URL` to the public `https://` address.
+
 ## Putting it on the internet
 
 Run it behind a reverse proxy that terminates HTTPS, and set `APP_URL` to the public `https://` address.
