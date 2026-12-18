@@ -3,11 +3,12 @@ import path from "node:path";
 import { loadEnv } from "vite";
 
 export default defineConfig(() => ({
-  resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   test: {
     env: loadEnv("test", process.cwd(), ""),
     fileParallelism: false,
     environment: "node",
+    globalSetup: ["./src/test/global-setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
   },
 }));
