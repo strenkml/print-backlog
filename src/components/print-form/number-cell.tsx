@@ -14,6 +14,7 @@ export function NumberCell({
   max,
   label,
   className,
+  inputProps,
 }: {
   value: number;
   onCommit: (n: number) => void;
@@ -21,6 +22,8 @@ export function NumberCell({
   max: number;
   label: string;
   className?: string;
+  /** Extra attributes for the input (data-* hooks, key handlers). */
+  inputProps?: React.ComponentProps<"input">;
 }) {
   const [text, setText] = useState(String(value));
   const [seen, setSeen] = useState(value);
@@ -30,6 +33,7 @@ export function NumberCell({
   }
   return (
     <Input
+      {...inputProps}
       type="number"
       inputMode="numeric"
       aria-label={label}

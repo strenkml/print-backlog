@@ -142,6 +142,32 @@ describe("TableEditor", () => {
     expect(state().columns).toHaveLength(0);
   });
 
+  it("Enter in a cell adds a row on the last row and moves down otherwise, without submitting the form", async () => {
+    const user = userEvent.setup();
+    let submitted = false;
+    render(
+      <form onSubmit={(e) => { e.preventDefault(); submitted = true; }}>
+        <Harness initial={withCols} />
+      </form>,
+    );
+    const length1 = screen.getByLabelText("Length, row 1");
+    await user.click(length1);
+    await user.keyboard("{Enter}");
+    expect(screen.getByLabelText("Length, row 2")).toHaveFocus();
+    expect(state().rows).toHaveLength(2);
+
+    await user.keyboard("{Enter}");
+    expect(state().rows).toHaveLength(3);
+    expect(screen.getByLabelText("Length, row 3")).toHaveFocus();
+    expect(submitted).toBe(false);
+
+    await user.click(screen.getByLabelText("Quantity, row 3"));
+    await user.keyboard("{Enter}");
+    expect(state().rows).toHaveLength(4);
+    expect(screen.getByLabelText("Quantity, row 4")).toHaveFocus();
+    expect(submitted).toBe(false);
+  });
+
   it("shows printed counts read-only unless canEditPrinted", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<Harness initial={withCols} />);

@@ -12,7 +12,7 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Columns3, GripVertical, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,21 @@ import { NumberCell } from "./number-cell";
 const cellInput = "h-9 w-full rounded-none border-transparent bg-transparent px-2 shadow-none focus-visible:relative focus-visible:z-10 focus-visible:border-ring focus-visible:bg-card";
 const th = "border border-zinc-200 bg-zinc-100 px-2 py-2 text-left text-xs font-semibold text-zinc-700";
 const td = "border border-zinc-200 p-0";
+
+/**
+ * A cell input whose column grows to fit its text: an invisible copy of the value sits in the same
+ * grid cell, so the cell is as wide as the longest value in the column (never narrower than 5rem).
+ */
+function FitInput({ value, label, onChange, inputProps }: { value: string; label: string; onChange: (v: string) => void; inputProps?: React.ComponentProps<"input"> }) {
+  return (
+    <div className="grid min-w-20">
+      <span aria-hidden className="invisible col-start-1 row-start-1 h-9 whitespace-pre px-2 text-sm leading-9">
+        {value || " "}
+      </span>
+      <Input {...inputProps} aria-label={label} className={cn(cellInput, "col-start-1 row-start-1")} value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
 
 function SortableColumn({
   column,
@@ -95,6 +110,33 @@ export function TableEditor({
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const total = rows.reduce((n, r) => n + r.qty, 0);
 
+  // Enter in a cell never submits the form: on the last row it adds a row, elsewhere it drops to the row below.
+  const tableRef = useRef<HTMLTableElement>(null);
+  const pendingFocus = useRef<{ row: number; col: number } | null>(null);
+  const focusCell = (row: number, col: number) => {
+    const el = tableRef.current?.querySelector<HTMLInputElement>(`[data-row="${row}"][data-col="${col}"]`);
+    el?.focus();
+    el?.select();
+  };
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    focusCell(pendingFocus.current.row, pendingFocus.current.col);
+    pendingFocus.current = null;
+  }, [rows.length]);
+  const cell = (row: number, col: number): React.ComponentProps<"input"> => ({
+    "data-row": row,
+    "data-col": col,
+    onKeyDown: (e) => {
+      if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+      e.preventDefault();
+      if (row < rows.length - 1) focusCell(row + 1, col);
+      else if (rows.length < MAX_ROWS) {
+        pendingFocus.current = { row: rows.length, col };
+        onChange({ ...value, rows: [...rows, { values: {}, qty: 1, printedCount: 0 }] });
+      }
+    },
+  } as React.ComponentProps<"input">);
+
   const addColumn = () => {
     let n = columns.length + 1;
     while (columns.some((c) => c.key === `c${n}`)) n++;
@@ -140,8 +182,8 @@ export function TableEditor({
 
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded-lg border border-zinc-200">
-        <table className="w-full min-w-max border-collapse text-sm">
+      <div className="w-fit max-w-full overflow-x-auto rounded-lg border border-zinc-200">
+        <table ref={tableRef} className="border-collapse text-sm">
           <thead>
             <tr>
               <th className={cn(th, "w-10 text-center font-normal text-zinc-500")}>#</th>
@@ -151,8 +193,8 @@ export function TableEditor({
                   {c.unit && <span className="font-normal text-zinc-500"> ({c.unit})</span>}
                 </th>
               ))}
-              <th className={cn(th, "w-24")}>Qty</th>
-              {canEditPrinted && <th className={cn(th, "w-24")}>Printed</th>}
+              <th className={cn(th, "w-20")}>Qty</th>
+              {canEditPrinted && <th className={cn(th, "w-20")}>Printed</th>}
               <th className={cn(th, "w-10")}>
                 <span className="sr-only">Remove row</span>
               </th>
@@ -161,7 +203,7 @@ export function TableEditor({
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 3 + (canEditPrinted ? 1 : 0)} className="border border-zinc-200 px-3 py-4 text-center text-zinc-500">
+                <td colSpan={columns.length + 3 + (canEditPrinted ? 1 : 0)} className="border border-zinc-200 px-6 py-4 text-center text-zinc-500">
                   No rows yet. Add one for each size.
                 </td>
               </tr>
@@ -169,22 +211,22 @@ export function TableEditor({
             {rows.map((r, i) => (
               <tr key={r.id ?? i} className="bg-card">
                 <td className={cn(td, "bg-zinc-50 text-center text-xs text-zinc-500")}>{i + 1}</td>
-                {columns.map((c) => (
+                {columns.map((c, ci) => (
                   <td key={c.key} className={td}>
-                    <Input
-                      aria-label={`${c.label}, row ${i + 1}`}
-                      className={cn(cellInput, "min-w-28")}
-                      value={r.values[c.key] ?? ""}
-                      onChange={(e) => patchRow(i, { values: { ...r.values, [c.key]: e.target.value } })}
+                    <FitInput
+                      inputProps={cell(i, ci)}
+                      label={`${c.label}, row ${i + 1}`}
+                      value={String(r.values[c.key] ?? "")}
+                      onChange={(v) => patchRow(i, { values: { ...r.values, [c.key]: v } })}
                     />
                   </td>
                 ))}
                 <td className={td}>
-                  <NumberCell label={`Quantity, row ${i + 1}`} className={cellInput} value={r.qty} min={1} max={999} onCommit={(qty) => patchRow(i, { qty, printedCount: Math.min(r.printedCount, qty) })} />
+                  <NumberCell label={`Quantity, row ${i + 1}`} inputProps={cell(i, columns.length)} className={cellInput} value={r.qty} min={1} max={999} onCommit={(qty) => patchRow(i, { qty, printedCount: Math.min(r.printedCount, qty) })} />
                 </td>
                 {canEditPrinted && (
                   <td className={td}>
-                    <NumberCell label={`Printed, row ${i + 1}`} className={cellInput} value={r.printedCount} min={0} max={r.qty} onCommit={(printedCount) => patchRow(i, { printedCount })} />
+                    <NumberCell label={`Printed, row ${i + 1}`} inputProps={cell(i, columns.length + 1)} className={cellInput} value={r.printedCount} min={0} max={r.qty} onCommit={(printedCount) => patchRow(i, { printedCount })} />
                   </td>
                 )}
                 <td className={cn(td, "text-center")}>
