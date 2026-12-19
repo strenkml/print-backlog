@@ -16,7 +16,7 @@ export function DraftList({ items, showOwner }: { items: Item[]; showOwner: bool
   if (items.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500">
-        No drafts. Use “Save draft” on the new print form to keep one for later.
+        You have no drafts. Use “Save draft” on the new print form to keep one for later.
       </p>
     );
   }

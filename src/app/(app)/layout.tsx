@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [recent, unread, drafts] = await Promise.all([listNotifications(actor, { limit: 30 }), unreadCount(actor), countDrafts(actor)]);
   const nav = [
     { href: "/", label: "Board" },
-    ...(drafts > 0 ? [{ href: "/drafts", label: "Drafts", badge: drafts }] : []),
+    { href: "/drafts", label: "Drafts", badge: drafts },
     { href: "/archive", label: "Archive" },
     ...(actor.role === "admin" ? [{ href: "/admin", label: "Admin" }] : []),
   ];
