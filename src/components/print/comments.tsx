@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { addCommentAction, editCommentAction } from "@/app/(app)/actions";
+import { Markdown } from "@/components/markdown";
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
 import type { CommentDTO } from "@/server/services/comments";
 
@@ -29,7 +30,7 @@ function CommentItem({ comment, printId, mine }: { comment: CommentDTO; printId:
       </div>
       {editing ? (
         <div className="space-y-2">
-          <Textarea aria-label="Edit comment" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+          <MarkdownEditor label="Edit comment" value={text} onChange={setText} />
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -54,7 +55,7 @@ function CommentItem({ comment, printId, mine }: { comment: CommentDTO; printId:
           </div>
         </div>
       ) : (
-        <p className="whitespace-pre-wrap break-words">{comment.body}</p>
+        <Markdown>{comment.body}</Markdown>
       )}
     </li>
   );
@@ -102,12 +103,11 @@ export function CommentsSection({
             });
           }}
         >
-          <Textarea
-            aria-label="Add a comment"
+          <MarkdownEditor
+            label="Add a comment"
             placeholder={needsInfo ? "Reply to answer the question…" : "Add a comment…"}
-            rows={3}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={setBody}
           />
           <Button size="sm" type="submit" disabled={pending || !body.trim()}>
             Comment
