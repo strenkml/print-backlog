@@ -1,10 +1,10 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
+import { CheckCheck, Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
-import { setPrintedAction } from "@/app/(app)/actions";
+import { setAllPrintedAction, setPrintedAction } from "@/app/(app)/actions";
 import { Button } from "@/components/ui/button";
 import type { TableColumnDef } from "@/db/schema";
 import type { TableRowSnapshot } from "@/server/history";
@@ -26,18 +26,22 @@ export function TableProgress({
   const total = rows.reduce((n, r) => n + r.qty, 0);
   const printed = rows.reduce((n, r) => n + r.printedCount, 0);
 
-  const set = (row: TableRowSnapshot, n: number) =>
-    start(async () => {
-      const res = await setPrintedAction(printId, row.id, n);
-      if (!res.ok) {
-                    toast.error(res.error);
-                    return;
-                  }
-      router.refresh();
-    });
+  const finish = (res: { ok: boolean; error?: string }) => {
+    if (!res.ok) return void toast.error(res.error);
+    router.refresh();
+  };
+  const set = (row: TableRowSnapshot, n: number) => start(async () => finish(await setPrintedAction(printId, row.id, n)));
+  const setAll = () => start(async () => finish(await setAllPrintedAction(printId)));
 
   return (
     <div className="space-y-1">
+      {canEditPrinted && (
+        <div className="flex justify-end">
+          <Button type="button" variant="outline" size="sm" disabled={pending || printed >= total} onClick={setAll}>
+            <CheckCheck className="size-3.5" /> Mark all done
+          </Button>
+        </div>
+      )}
       <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-card">
         <table className="w-full min-w-max border-collapse text-sm">
           <thead>
@@ -72,6 +76,11 @@ export function TableProgress({
                     {canEditPrinted && (
                       <Button type="button" variant="ghost" size="icon" className="size-6" aria-label="One more printed" disabled={pending || r.printedCount >= r.qty} onClick={() => set(r, r.printedCount + 1)}>
                         <Plus className="size-3" />
+                      </Button>
+                    )}
+                    {canEditPrinted && (
+                      <Button type="button" variant="ghost" size="xs" className="ml-1 text-xs" disabled={pending || r.printedCount >= r.qty} onClick={() => set(r, r.qty)}>
+                        All done
                       </Button>
                     )}
                   </span>

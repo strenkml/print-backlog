@@ -9,6 +9,7 @@ import {
   duplicatePrint,
   setArchived,
   setNeedsInfo,
+  setAllPrinted,
   setPrintedCount,
   sweepArchive,
 } from "./print-actions";
@@ -154,6 +155,28 @@ describe("table rows in create/update", () => {
     );
     expect(after.tableRows.map((r) => r.id)).toEqual([r2.id, r1.id]);
     expect((await events(p.id)).filter((e) => e.type === "updated")).toHaveLength(0);
+  });
+});
+
+describe("setAllPrinted", () => {
+  it("finishes every open row with a single history entry", async () => {
+    const matt = await makeUser("admin");
+    const p = await createPrint(matt, tableInput());
+    await setPrintedCount(matt, p.id, p.tableRows[0].id, 1);
+    const before = (await events(p.id)).length;
+    const after = await setAllPrinted(matt, p.id);
+    expect(after.tableRows.every((r) => r.printedCount === r.qty)).toBe(true);
+    const all = await events(p.id);
+    expect(all).toHaveLength(before + 1);
+    expect(all.filter((e) => e.type === "updated" && e.diff.length === 2)).toHaveLength(1);
+    await setAllPrinted(matt, p.id);
+    expect(await events(p.id)).toHaveLength(before + 1);
+  });
+
+  it("is Forbidden for the requester", async () => {
+    const dad = await makeUser("member");
+    const p = await createPrint(dad, tableInput());
+    await expect(setAllPrinted(dad, p.id)).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
 

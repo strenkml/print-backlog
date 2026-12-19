@@ -40,6 +40,28 @@ export async function setPrintedCount(
   });
 }
 
+/** Admin marks every row of the table fully printed, as one history entry. */
+export async function setAllPrinted(actor: Actor, printId: string): Promise<PrintDetail> {
+  return transact(async (tx) => {
+    assertPublished(await loadVisible(tx, actor, printId));
+    if (!can(actor, "admin")) throw new ForbiddenError();
+    const rows = await tx.select().from(printTableRows).where(eq(printTableRows.printId, printId));
+    const open = rows.filter((r) => r.printedCount < r.qty);
+    if (open.length === 0) return loadDetail(tx, printId);
+
+    const snap = (r: (typeof rows)[number], n: number) => ({ id: r.id, values: r.values, qty: r.qty, printedCount: n });
+    for (const r of open) await tx.update(printTableRows).set({ printedCount: r.qty }).where(eq(printTableRows.id, r.id));
+    await recordEvent(tx, {
+      printId,
+      actorId: actor.id,
+      type: "updated",
+      diff: open.map((r) => ({ field: `table.row:${r.id}`, from: snap(r, r.printedCount), to: snap(r, r.qty) })),
+    });
+    await tx.update(prints).set({ updatedAt: new Date() }).where(eq(prints.id, printId));
+    return loadDetail(tx, printId);
+  });
+}
+
 /** Reprint: new card in the start column with the same request. Requester stays the original requester. */
 export async function duplicatePrint(actor: Actor, id: string): Promise<PrintDetail> {
   return retryOnPositionConflict(() =>

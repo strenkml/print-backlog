@@ -7,7 +7,7 @@ import type { PrintInput } from "@/lib/schemas/print";
 import { markRead } from "@/server/services/notifications";
 import { removeAttachment } from "@/server/services/attachments";
 import { addComment, editComment } from "@/server/services/comments";
-import { duplicatePrint, setArchived, setNeedsInfo, setPrintedCount } from "@/server/services/print-actions";
+import { duplicatePrint, setAllPrinted, setArchived, setNeedsInfo, setPrintedCount } from "@/server/services/print-actions";
 import { createPrint, deletePrint, movePrint, publishPrint, updatePrint } from "@/server/services/prints";
 
 export async function moveAction(
@@ -89,6 +89,9 @@ export async function editCommentAction(printId: string, commentId: string, body
 }
 export async function setPrintedAction(printId: string, rowId: string, printedCount: number) {
   return run(printId, (a) => setPrintedCount(a, printId, rowId, printedCount));
+}
+export async function setAllPrintedAction(printId: string) {
+  return run(printId, (a) => setAllPrinted(a, printId));
 }
 export async function removeAttachmentAction(printId: string, attachmentId: string) {
   return run(printId, (a) => removeAttachment(a, attachmentId));
