@@ -58,11 +58,11 @@ export function Markdown({ children, className }: { children: string; className?
   );
 }
 
-/** One-line reminder shown under inputs that accept markdown, with a link to the syntax. */
+/** Short note shown under inputs that accept markdown, with a link to the syntax. */
 export function MarkdownHint() {
   return (
     <>
-      Markdown works: **bold**, *italic*, lists, [links](https://…), `code`.{" "}
+      Markdown is supported.{" "}
       <a href="https://www.markdownguide.org/basic-syntax/" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:no-underline">
         Syntax guide
       </a>
