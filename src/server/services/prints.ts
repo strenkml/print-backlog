@@ -111,6 +111,13 @@ export async function createPrint(actor: Actor, raw: PrintInput): Promise<PrintD
 
   return retryOnPositionConflict(() =>
     transact(async (tx) => {
+      // Admins may file a print on someone else's behalf. Members always own what they create.
+      let requesterId = actor.id;
+      if (admin && input.requesterId && input.requesterId !== actor.id) {
+        const [owner] = await tx.select({ id: user.id, banned: user.banned }).from(user).where(eq(user.id, input.requesterId));
+        if (!owner || owner.banned) throw new ValidationError("Pick an active user as the owner");
+        requesterId = owner.id;
+      }
       const [first] = await tx.select().from(boardColumns).orderBy(asc(boardColumns.position)).limit(1);
       if (!first) throw new ValidationError("The board has no columns");
       await assertLabelsExist(tx, input.labelIds);
@@ -133,7 +140,7 @@ export async function createPrint(actor: Actor, raw: PrintInput): Promise<PrintD
           tableColumns: input.tableColumns,
           columnId: first.id,
           position,
-          requesterId: actor.id,
+          requesterId,
           printerId: admin ? input.printerId : null,
           estMinutes: admin ? input.estMinutes : null,
           estGrams: admin ? input.estGrams : null,

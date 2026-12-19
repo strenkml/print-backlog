@@ -19,6 +19,8 @@ import { TableEditor } from "./table-editor";
 export type PrintFormOptions = {
   labels: { id: string; name: string; color: string }[];
   printers: { id: string; name: string }[];
+  /** People an admin can file the print under (not including themselves). Create form only. */
+  owners?: { id: string; name: string }[];
 };
 
 const selectClass = "h-9 w-full rounded-md border border-zinc-300 bg-card px-2 text-sm";
@@ -241,6 +243,21 @@ export function PrintForm({
             </fieldset>
           )}
         />
+      )}
+
+      {isAdmin && mode === "create" && options.owners && options.owners.length > 0 && (
+        <section className="max-w-sm">
+          <Field label="Owner" htmlFor="requesterId" hint="Who this print is for. They see it on their board and hear about comments and questions.">
+            <select id="requesterId" className={selectClass} {...register("requesterId", { setValueAs: (v) => v || null })}>
+              <option value="">Me</option>
+              {options.owners.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </section>
       )}
 
       {isAdmin && (

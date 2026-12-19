@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachments, labels, printEvents, printLabels, prints } from "@/db/schema";
-import { ForbiddenError, NotFoundError } from "@/server/authz";
+import { attachments, labels, printEvents, printLabels, prints, user } from "@/db/schema";
+import { ForbiddenError, NotFoundError, ValidationError } from "@/server/authz";
 import { makeBoard, makeUser, validInput } from "@/test/factories";
 import { resetDb } from "@/test/db";
 import { createPrint, deletePrint, getPrint, listBoard, movePrint, updatePrint } from "./prints";
@@ -53,6 +53,29 @@ describe("createPrint", () => {
     expect(fromDad).toMatchObject({ printerId: null, estMinutes: null, estGrams: null });
     const fromMatt = await createPrint(matt, input);
     expect(fromMatt).toMatchObject({ printerId: printer.id, estMinutes: 90, estGrams: 40 });
+  });
+
+  it("lets an admin file a print under someone else, and ignores that from a member", async () => {
+    const dad = await makeUser("member");
+    const mom = await makeUser("member");
+    const matt = await makeUser("admin");
+    const forDad = await createPrint(matt, validInput({ requesterId: dad.id }));
+    expect(forDad.requesterId).toBe(dad.id);
+    const [ev] = await eventsFor(forDad.id);
+    expect(ev.actorId).toBe(matt.id);
+    const mine = await createPrint(matt, validInput({ requesterId: matt.id }));
+    expect(mine.requesterId).toBe(matt.id);
+    const sneaky = await createPrint(dad, validInput({ requesterId: mom.id }));
+    expect(sneaky.requesterId).toBe(dad.id);
+  });
+
+  it("rejects an unknown or disabled owner", async () => {
+    const dad = await makeUser("member");
+    const matt = await makeUser("admin");
+    await expect(createPrint(matt, validInput({ requesterId: "nobody" }))).rejects.toBeInstanceOf(ValidationError);
+    await db.update(user).set({ banned: true }).where(eq(user.id, dad.id));
+    await expect(createPrint(matt, validInput({ requesterId: dad.id }))).rejects.toBeInstanceOf(ValidationError);
+    expect(await db.select().from(prints)).toHaveLength(0);
   });
 
   it("stores labels", async () => {
