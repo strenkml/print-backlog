@@ -11,6 +11,7 @@ import {
 } from "@/app/(app)/admin/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatBytes } from "@/lib/format";
 import type { Permissions } from "@/server/authz";
 import type { UserRow } from "@/server/services/users";
 import { useRun } from "./use-run";
@@ -39,6 +40,7 @@ function UserCard({ u, isSelf }: { u: UserRow; isSelf: boolean }) {
         {u.pendingSetup && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">Temporary password</span>}
         {u.banned && <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-800">Disabled</span>}
         <span className="text-xs text-zinc-500">{u.printCount} {u.printCount === 1 ? "print" : "prints"}</span>
+        <span className="text-xs text-zinc-500" title="Total size of files uploaded">{formatBytes(u.uploadedBytes)} uploaded</span>
         {!isSelf && (
           <div className="ml-auto flex flex-wrap gap-2">
             <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => setRoleAction(u.id, isAdmin ? "member" : "admin"), { ok: isAdmin ? "Now a member" : "Now an admin" })}>

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { account, boardColumns, prints, session, user, userPermissions } from "@/db/schema";
+import { account, attachments, boardColumns, prints, session, user, userPermissions } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { DEFAULT_MEMBER_PERMISSIONS, type Actor, ForbiddenError, NotFoundError, ValidationError } from "@/server/authz";
 import { resetDb } from "@/test/db";
@@ -206,6 +206,20 @@ describe("listUsers", () => {
     expect(dad).toMatchObject({ id, name: "Dad", role: "member", banned: true, printCount: 0 });
     expect(dad.permissions).toMatchObject({ ...DEFAULT_MEMBER_PERMISSIONS, canMove: true });
     expect(JSON.stringify(rows)).not.toMatch(/password|hash/i);
+  });
+  it("totals the bytes each person has uploaded", async () => {
+    const { id } = await newDad(admin);
+    const [col] = await db.insert(boardColumns).values({ name: "Backlog", position: 0 }).returning();
+    const [print] = await db.insert(prints).values({ title: "x", columnId: col.id, position: "a0", requesterId: id }).returning();
+    const file = { printId: print.id, mime: "model/stl", kind: "model" as const, storagePath: "p" };
+    await db.insert(attachments).values([
+      { ...file, uploaderId: id, filename: "a.stl", size: 1000 },
+      { ...file, uploaderId: id, filename: "b.stl", size: 2500 },
+      { ...file, uploaderId: admin.id, filename: "c.stl", size: 700 },
+    ]);
+    const rows = await listUsers(admin);
+    expect(rows.find((r) => r.id === id)?.uploadedBytes).toBe(3500);
+    expect(rows.find((r) => r.id === admin.id)?.uploadedBytes).toBe(700);
   });
 });
 

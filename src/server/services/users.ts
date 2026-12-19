@@ -157,6 +157,8 @@ export type UserRow = {
   pendingSetup: boolean;
   permissions: Permissions;
   printCount: number;
+  /** Total bytes of files this person has uploaded, across all prints. */
+  uploadedBytes: number;
 };
 
 export async function listUsers(actor: Actor): Promise<UserRow[]> {
@@ -171,6 +173,7 @@ export async function listUsers(actor: Actor): Promise<UserRow[]> {
       mustChangePassword: user.mustChangePassword,
       p: userPermissions,
       printCount: sql<number>`(select count(*) from prints where prints.requester_id = ${user.id} and prints.deleted_at is null)::int`,
+      uploadedBytes: sql<number>`(select coalesce(sum(attachments.size), 0) from attachments where attachments.uploader_id = ${user.id})::float8`,
     })
     .from(user)
     .leftJoin(userPermissions, eq(userPermissions.userId, user.id))
@@ -187,6 +190,7 @@ export async function listUsers(actor: Actor): Promise<UserRow[]> {
       pendingSetup: r.mustChangePassword,
       permissions: perms as Permissions,
       printCount: r.printCount,
+      uploadedBytes: r.uploadedBytes,
     };
   });
 }

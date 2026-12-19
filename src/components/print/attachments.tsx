@@ -6,10 +6,9 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { removeAttachmentAction } from "@/app/(app)/actions";
 import { Button } from "@/components/ui/button";
+import { formatBytes } from "@/lib/format";
 import { uploadFiles } from "@/lib/upload";
 import type { AttachmentDTO } from "@/server/services/attachments";
-
-const formatSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 function RemoveButton({ printId, attachment }: { printId: string; attachment: AttachmentDTO }) {
   const router = useRouter();
@@ -94,7 +93,7 @@ export function AttachmentsSection({ printId, attachments, canEdit }: { printId:
               <a href={`/api/attachments/${a.id}`} download={a.filename} className="inline-flex items-center gap-1 text-primary hover:underline">
                 <Download className="size-3.5" /> {a.filename}
               </a>
-              <span className="text-xs text-zinc-500">{formatSize(a.size)}</span>
+              <span className="text-xs text-zinc-500">{formatBytes(a.size)}</span>
               {canEdit && <RemoveButton printId={printId} attachment={a} />}
             </li>
           ))}

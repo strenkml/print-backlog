@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, formatEstimate, formatNeedBy, localDateString } from "./format";
+import { formatBytes, formatDuration, formatEstimate, formatNeedBy, localDateString } from "./format";
 
 describe("formatDuration", () => {
   it.each([
@@ -32,4 +32,14 @@ describe("localDateString", () => {
     expect(localDateString(new Date(2026, 11, 5, 23, 59))).toBe("2026-12-05");
     expect(localDateString(new Date(2026, 0, 31, 0, 1))).toBe("2026-01-31");
   });
+});
+
+describe("formatBytes", () => {
+  it.each([
+    [0, "0 B"],
+    [500, "500 B"],
+    [2048, "2 KB"],
+    [1536 * 1024, "1.5 MB"],
+    [3 * 1024 ** 3, "3.0 GB"],
+  ])("%i -> %s", (n, out) => expect(formatBytes(n)).toBe(out));
 });

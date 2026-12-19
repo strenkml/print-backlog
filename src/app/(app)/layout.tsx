@@ -15,7 +15,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/", label: "Board" },
     { href: "/drafts", label: "Drafts", badge: drafts },
     { href: "/archive", label: "Archive" },
-    ...(actor.role === "admin" ? [{ href: "/admin", label: "Admin" }] : []),
   ];
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
@@ -32,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="ml-auto flex items-center gap-2 text-sm text-zinc-600">
             <ThemeToggle />
             <NotificationBell initial={recent} initialUnread={unread} />
-            <UserMenu name={actor.name ?? "Account"} />
+            <UserMenu name={actor.name ?? "Account"} isAdmin={actor.role === "admin"} />
           </div>
         </div>
       </header>
