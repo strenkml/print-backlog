@@ -6,6 +6,7 @@ export type Priority = "low" | "normal" | "high" | "urgent";
 
 export type PrintDetail = {
   id: string;
+  isDraft: boolean;
   title: string;
   description: string | null;
   sourceUrl: string | null;

@@ -135,7 +135,7 @@ export async function saveAttachment(
         .values({ printId, uploaderId: actor.id, filename, mime, size, storagePath, kind })
         .returning();
       const [u] = await tx.select({ name: user.name }).from(user).where(eq(user.id, actor.id));
-      await recordEvent(tx, { printId, actorId: actor.id, type: "attachment_added", meta: { filename, kind } });
+      if (!print.isDraft) await recordEvent(tx, { printId, actorId: actor.id, type: "attachment_added", meta: { filename, kind } });
       return toDTO(row, u?.name ?? "");
     });
   } catch (e) {
@@ -192,7 +192,7 @@ export async function removeAttachment(actor: Actor, id: string): Promise<void> 
     const print = await loadVisible(tx, actor, att.printId);
     if (!can(actor, "edit", print)) throw new ForbiddenError();
     await tx.delete(attachments).where(eq(attachments.id, id));
-    await recordEvent(tx, { printId: att.printId, actorId: actor.id, type: "attachment_removed", meta: { filename: att.filename } });
+    if (!print.isDraft) await recordEvent(tx, { printId: att.printId, actorId: actor.id, type: "attachment_removed", meta: { filename: att.filename } });
   });
   // Reprints share files: only delete from disk when no row refers to it any more.
   const [{ n }] = await db.select({ n: count() }).from(attachments).where(and(eq(attachments.storagePath, att.storagePath)));

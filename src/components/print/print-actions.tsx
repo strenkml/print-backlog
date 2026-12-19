@@ -1,11 +1,11 @@
 "use client";
 
-import { Archive, ArchiveRestore, ArrowRightLeft, Copy, HelpCircle, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRightLeft, Copy, HelpCircle, Pencil, Send, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { archiveAction, deleteAction, duplicateAction, moveAction, needsInfoAction } from "@/app/(app)/actions";
+import { archiveAction, deleteAction, duplicateAction, moveAction, needsInfoAction, publishAction } from "@/app/(app)/actions";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ export function PrintActions({
   isAdmin,
   archived,
   needsInfo,
+  isDraft = false,
 }: {
   printId: string;
   canEdit: boolean;
@@ -32,6 +33,7 @@ export function PrintActions({
   isAdmin: boolean;
   archived: boolean;
   needsInfo: boolean;
+  isDraft?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -54,7 +56,15 @@ export function PrintActions({
             <Pencil className="size-4" /> Edit
           </Button>
         )}
-        {canMove && !archived && (
+        {isDraft && canEdit && (
+          <Button size="sm" disabled={pending} onClick={() => run(() => publishAction(printId), () => {
+            toast.success("Published");
+            router.refresh();
+          })}>
+            <Send className="size-4" /> Publish
+          </Button>
+        )}
+        {canMove && !archived && !isDraft && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" size="sm" disabled={pending} />}>
               <ArrowRightLeft className="size-4" /> Move to…
@@ -76,7 +86,7 @@ export function PrintActions({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {canDuplicate && (
+        {canDuplicate && !isDraft && (
           <Button
             variant="outline"
             size="sm"
@@ -96,7 +106,7 @@ export function PrintActions({
             <Copy className="size-4" /> Reprint
           </Button>
         )}
-        {isAdmin && (
+        {isAdmin && !isDraft && (
           <>
             <Button
               variant="outline"
@@ -127,8 +137,8 @@ export function PrintActions({
 
       {confirmDelete && (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded border border-red-200 bg-red-50 p-2 text-sm">
-          <span>Delete this print? It leaves the board; its history is kept.</span>
-          <Button size="sm" variant="destructive" disabled={pending} onClick={() => run(() => deleteAction(printId), () => router.replace("/"))}>
+          <span>{isDraft ? "Delete this draft?" : "Delete this print? It leaves the board; its history is kept."}</span>
+          <Button size="sm" variant="destructive" disabled={pending} onClick={() => run(() => deleteAction(printId), () => router.replace(isDraft ? "/drafts" : "/"))}>
             Delete
           </Button>
           <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>

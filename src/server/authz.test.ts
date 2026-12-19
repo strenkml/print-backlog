@@ -89,9 +89,11 @@ describe("member with custom flags", () => {
 });
 
 describe("visiblePrintsWhere", () => {
-  it("is undefined (no restriction) for admin and canViewAll", () => {
+  it("is undefined (no restriction) for admin", () => {
     expect(visiblePrintsWhere(admin)).toBeUndefined();
-    expect(visiblePrintsWhere(member({ canViewAll: true }))).toBeUndefined();
+  });
+  it("still hides other people's drafts from a canViewAll member", () => {
+    expect(visiblePrintsWhere(member({ canViewAll: true }))).toBeDefined();
   });
   it("is a restriction for a default member", () => {
     expect(visiblePrintsWhere(member())).toBeDefined();

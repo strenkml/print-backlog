@@ -55,6 +55,8 @@ export const printInputSchema = z
     tableRows: z.array(tableRowSchema).max(100),
     // Admin-only; services ignore these for members. `requesterId` (the owner) is only used on create.
     requesterId: z.string().min(1).nullish(),
+    /** Admin-only, create only: the column the print starts in (default: the "starts here" column). */
+    columnId: z.string().uuid().nullish(),
     printerId: z.string().uuid().nullish(),
     estMinutes: z.number().int().min(0).max(100000).nullish(),
     estGrams: z.number().int().min(0).max(100000).nullish(),
@@ -84,6 +86,7 @@ export function normalizePrintInput(input: PrintInput) {
     needBy: blank(input.needBy),
     materialOther: input.material === "other" ? blank(input.materialOther) : null,
     requesterId: input.requesterId || null,
+    columnId: input.columnId || null,
     printerId: input.printerId ?? null,
     estMinutes: input.estMinutes ?? null,
     estGrams: input.estGrams ?? null,

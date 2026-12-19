@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Markdown } from "@/components/markdown";
 import { AttachmentsSection } from "@/components/print/attachments";
 import { CommentsSection } from "@/components/print/comments";
 import { HistoryTimeline } from "@/components/print/history-timeline";
@@ -57,6 +58,7 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
         <div className="mt-1 flex flex-wrap items-baseline gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{print.title}</h1>
           {column && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary dark:bg-zinc-200">{column.name}</span>}
+          {print.isDraft && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">Draft</span>}
           {print.archivedAt && <span className="rounded bg-zinc-200 px-2 py-0.5 text-xs">Archived</span>}
         </div>
       </div>
@@ -72,6 +74,7 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
         isAdmin={admin}
         archived={!!print.archivedAt}
         needsInfo={print.needsInfo}
+        isDraft={print.isDraft}
       />
 
       {print.needsInfo && (
@@ -110,7 +113,7 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
           </Row>
         )}
         {print.onshapeLocation && <Row label="Onshape location">{print.onshapeLocation}</Row>}
-        {print.description && <Row label="Description"><span className="whitespace-pre-wrap">{print.description}</span></Row>}
+        {print.description && <Row label="Description"><Markdown>{print.description}</Markdown></Row>}
         {print.labelIds.length > 0 && <Row label="Labels">{print.labelIds.map((l) => labelNames[l] ?? "").filter(Boolean).join(", ")}</Row>}
         {print.printerId && <Row label="Printer">{printerNames[print.printerId] ?? "—"}</Row>}
         {estimate && <Row label="Estimate">{estimate}</Row>}
@@ -125,12 +128,12 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
 
       <AttachmentsSection printId={print.id} attachments={attachments} canEdit={can(actor, "edit", print)} />
 
-      <CommentsSection printId={print.id} comments={comments} currentUserId={actor.id} canComment={can(actor, "comment", print)} needsInfo={print.needsInfo} />
+      {!print.isDraft && <CommentsSection printId={print.id} comments={comments} currentUserId={actor.id} canComment={can(actor, "comment", print)} needsInfo={print.needsInfo} />}
 
-      <section className="space-y-2">
+      {!print.isDraft && <section className="space-y-2">
         <h2 className="text-sm font-semibold">History</h2>
         <HistoryTimeline items={history} ctx={{ columns: print.tableColumns, printers: printerNames, labels: labelNames }} />
-      </section>
+      </section>}
     </div>
   );
 }

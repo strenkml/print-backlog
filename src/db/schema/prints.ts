@@ -55,6 +55,8 @@ export const prints = pgTable(
     printerId: uuid("printer_id").references(() => printers.id, { onDelete: "set null" }),
     estMinutes: integer("est_minutes"),
     estGrams: integer("est_grams"),
+    /** Saved but not filed yet: hidden from the board, search and notifications until published. */
+    isDraft: boolean("is_draft").notNull().default(false),
     needsInfo: boolean("needs_info").notNull().default(false),
     needsInfoNote: text("needs_info_note"),
     tableColumns: jsonb("table_columns").$type<TableColumnDef[]>().notNull().default([]),

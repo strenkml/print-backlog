@@ -3,9 +3,10 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments, labels, printEvents, printLabels, prints, user } from "@/db/schema";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/server/authz";
+import { addComment } from "./comments";
 import { makeBoard, makeUser, validInput } from "@/test/factories";
 import { resetDb } from "@/test/db";
-import { createPrint, deletePrint, getPrint, listBoard, movePrint, updatePrint } from "./prints";
+import { countDrafts, createPrint, deletePrint, getPrint, listBoard, listDrafts, movePrint, publishPrint, updatePrint } from "./prints";
 
 type Board = Awaited<ReturnType<typeof makeBoard>>;
 let board: Board;
@@ -408,5 +409,96 @@ describe("listBoard", () => {
     await db.update(prints).set({ archivedAt: new Date() }).where(eq(prints.id, b.id));
     const cards = (await listBoard(matt, { archivedOnly: true, q: "shelf" })).columns.flatMap((c) => c.cards);
     expect(cards.map((c) => c.title)).toEqual(["Shelf bracket"]);
+  });
+});
+
+describe("admin column choice", () => {
+  it("lets an admin start a print in any column, and ignores it from a member", async () => {
+    const matt = await makeUser("admin");
+    const dad = await makeUser("member");
+    const inPrinting = await createPrint(matt, validInput({ columnId: printing.id }));
+    expect(inPrinting.columnId).toBe(printing.id);
+    const fromDad = await createPrint(dad, validInput({ columnId: printing.id }));
+    expect(fromDad.columnId).toBe(backlog.id);
+  });
+
+  it("stamps completedAt when an admin starts a print in a done column", async () => {
+    const matt = await makeUser("admin");
+    const p = await createPrint(matt, validInput({ columnId: done.id }));
+    expect(p.completedAt).not.toBeNull();
+  });
+
+  it("rejects an unknown column", async () => {
+    const matt = await makeUser("admin");
+    await expect(createPrint(matt, validInput({ columnId: "00000000-0000-4000-8000-000000000000" }))).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe("drafts", () => {
+  const boardIds = async (actor: Awaited<ReturnType<typeof makeUser>>) =>
+    (await listBoard(actor, {})).columns.flatMap((c) => c.cards.map((k) => k.id));
+
+  it("saves a draft that stays off the board and makes no history or notifications", async () => {
+    const dad = await makeUser("member");
+    const matt = await makeUser("admin");
+    const d = await createPrint(dad, validInput({ title: "Later" }), { draft: true });
+    expect(d.isDraft).toBe(true);
+    expect(await boardIds(dad)).not.toContain(d.id);
+    expect(await boardIds(matt)).not.toContain(d.id);
+    expect(await eventsFor(d.id)).toHaveLength(0);
+    expect((await listDrafts(dad)).map((x) => x.id)).toEqual([d.id]);
+    expect(await countDrafts(dad)).toBe(1);
+  });
+
+  it("keeps a draft private to its owner and to admins", async () => {
+    const dad = await makeUser("member");
+    const mom = await makeUser("member");
+    const viewer = await makeUser("member", { canViewAll: true });
+    const matt = await makeUser("admin");
+    const d = await createPrint(dad, validInput(), { draft: true });
+    await expect(getPrint(mom, d.id)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(getPrint(viewer, d.id)).rejects.toBeInstanceOf(NotFoundError);
+    expect((await getPrint(dad, d.id)).id).toBe(d.id);
+    expect((await getPrint(matt, d.id)).id).toBe(d.id);
+    expect(await listDrafts(viewer)).toHaveLength(0);
+    expect(await listDrafts(matt)).toHaveLength(1);
+  });
+
+  it("edits a draft silently, then publishes it with one created event at the end of its column", async () => {
+    const dad = await makeUser("member");
+    const d = await createPrint(dad, validInput({ title: "Draft" }), { draft: true });
+    const first = await createPrint(dad, validInput({ title: "Filed" }));
+    await updatePrint(dad, d.id, validInput({ title: "Draft v2" }));
+    expect(await eventsFor(d.id)).toHaveLength(0);
+
+    const live = await updatePrint(dad, d.id, validInput({ title: "Draft v3" }), { publish: true });
+    expect(live).toMatchObject({ isDraft: false, title: "Draft v3" });
+    expect(live.position > first.position).toBe(true);
+    const ev = await eventsFor(d.id);
+    expect(ev.map((e) => e.type)).toEqual(["created"]);
+    expect(await boardIds(dad)).toContain(d.id);
+  });
+
+  it("publishes an unchanged draft with publishPrint, and only the owner or an admin may", async () => {
+    const dad = await makeUser("member");
+    const mom = await makeUser("member", { canViewAll: true });
+    const d = await createPrint(dad, validInput(), { draft: true });
+    await expect(publishPrint(mom, d.id)).rejects.toBeInstanceOf(NotFoundError);
+    const live = await publishPrint(dad, d.id);
+    expect(live.isDraft).toBe(false);
+    expect((await eventsFor(d.id)).map((e) => e.type)).toEqual(["created"]);
+    // Publishing again does nothing.
+    await publishPrint(dad, d.id);
+    expect(await eventsFor(d.id)).toHaveLength(1);
+  });
+
+  it("blocks moving a draft and deletes one without a history event", async () => {
+    const dad = await makeUser("member", { canMove: true });
+    const d = await createPrint(dad, validInput(), { draft: true });
+    await expect(movePrint(dad, d.id, { columnId: ready.id, beforeId: null })).rejects.toBeInstanceOf(ValidationError);
+    await expect(addComment(dad, d.id, "hello")).rejects.toBeInstanceOf(ValidationError);
+    await deletePrint(dad, d.id);
+    expect(await eventsFor(d.id)).toHaveLength(0);
+    expect(await listDrafts(dad)).toHaveLength(0);
   });
 });

@@ -5,7 +5,7 @@ import { UUID_RE } from "@/lib/uuid";
 import { type Actor, ForbiddenError, NotFoundError, ValidationError, can } from "@/server/authz";
 import { describeEvent } from "@/server/notify/describe";
 import { recordEvent, transact } from "./events";
-import { loadVisible } from "./print-internals";
+import { assertPublished, loadVisible } from "./print-internals";
 
 const MAX_COMMENT = 2000;
 
@@ -55,6 +55,7 @@ export async function addComment(actor: Actor, printId: string, body: string): P
   return transact(async (tx) => {
     const print = await loadVisible(tx, actor, printId);
     if (!can(actor, "comment", print)) throw new ForbiddenError();
+    assertPublished(print);
     const text = cleanBody(body);
 
     const [row] = await tx.insert(comments).values({ printId, authorId: actor.id, body: text }).returning();

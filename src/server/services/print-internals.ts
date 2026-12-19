@@ -52,6 +52,11 @@ export async function loadVisible(conn: Conn, actor: Actor, id: string): Promise
   return row;
 }
 
+/** Drafts are not on the board yet: moving, commenting, archiving and the like wait until they are published. */
+export function assertPublished(row: { isDraft: boolean }) {
+  if (row.isDraft) throw new ValidationError("This print is a draft. Publish it first.");
+}
+
 export async function loadDetail(conn: Conn, id: string): Promise<PrintDetail> {
   const [row] = await conn
     .select({ p: prints, requesterName: user.name })
@@ -68,6 +73,7 @@ export async function loadDetail(conn: Conn, id: string): Promise<PrintDetail> {
   const { p } = row;
   return {
     id: p.id,
+    isDraft: p.isDraft,
     title: p.title,
     description: p.description,
     sourceUrl: p.sourceUrl,

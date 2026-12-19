@@ -1,4 +1,4 @@
-import { type SQL, eq } from "drizzle-orm";
+import { type SQL, eq, or } from "drizzle-orm";
 import { prints } from "@/db/schema";
 
 export type Permissions = {
@@ -77,7 +77,10 @@ export function can(actor: Actor, action: Action, print?: { requesterId: string 
 
 /** Row filter for print queries. `undefined` means unrestricted. Callers still filter soft-deletes. */
 export function visiblePrintsWhere(actor: Actor): SQL | undefined {
-  if (actor.role === "admin" || actor.permissions.canViewAll) return undefined;
+  if (actor.role === "admin") return undefined;
+  // Drafts belong to their owner alone, even for members who can view everything else.
+  const noOthersDrafts = or(eq(prints.isDraft, false), eq(prints.requesterId, actor.id));
+  if (actor.permissions.canViewAll) return noOthersDrafts;
   return eq(prints.requesterId, actor.id);
 }
 

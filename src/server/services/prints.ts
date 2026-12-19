@@ -1,5 +1,5 @@
-import { and, asc, eq, exists, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { and, asc, count, desc, eq, exists, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { db, type Tx } from "@/db";
 import { boardColumns, printLabels, printTableRows, prints, user } from "@/db/schema";
 import { type PrintInput } from "@/lib/schemas/print";
 import { type Actor, ForbiddenError, ValidationError, can, visiblePrintsWhere } from "@/server/authz";
@@ -7,7 +7,9 @@ import { type PrintSnapshot, diffPrint } from "@/server/history";
 import { recordEvent, transact } from "./events";
 import {
   UUID_RE,
+  type PrintRow,
   assertLabelsExist,
+  assertPublished,
   loadDetail,
   loadVisible,
   parseInput,
@@ -32,6 +34,7 @@ export async function listBoard(actor: Actor, filters: BoardFilters): Promise<{ 
   const like = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null;
   const where = and(
     isNull(prints.deletedAt),
+    eq(prints.isDraft, false),
     visiblePrintsWhere(actor),
     filters.archivedOnly ? isNotNull(prints.archivedAt) : filters.includeArchived ? undefined : isNull(prints.archivedAt),
     like ? or(ilike(prints.title, like), ilike(prints.description, like)) : undefined,
@@ -105,7 +108,61 @@ export async function listBoard(actor: Actor, filters: BoardFilters): Promise<{ 
 
 // ---------- writes ----------
 
-export async function createPrint(actor: Actor, raw: PrintInput): Promise<PrintDetail> {
+export type DraftItem = {
+  id: string;
+  title: string;
+  requesterId: string;
+  requesterName: string;
+  updatedAt: Date;
+};
+
+const draftsWhere = (actor: Actor) =>
+  and(eq(prints.isDraft, true), isNull(prints.deletedAt), visiblePrintsWhere(actor));
+
+/** Drafts the actor can see (their own; an admin sees everyone's), newest first. */
+export async function listDrafts(actor: Actor): Promise<DraftItem[]> {
+  return db
+    .select({ id: prints.id, title: prints.title, requesterId: prints.requesterId, requesterName: user.name, updatedAt: prints.updatedAt })
+    .from(prints)
+    .innerJoin(user, eq(user.id, prints.requesterId))
+    .where(draftsWhere(actor))
+    .orderBy(desc(prints.updatedAt));
+}
+
+export async function countDrafts(actor: Actor): Promise<number> {
+  const [{ n }] = await db.select({ n: count() }).from(prints).where(draftsWhere(actor));
+  return n;
+}
+
+/**
+ * Files a draft: it lands at the end of its column, counts as created now, and admins hear about it
+ * like any new print. Runs inside the caller's transaction.
+ */
+async function publishInTx(tx: Tx, actor: Actor, row: PrintRow): Promise<void> {
+  const [col] = await tx.select().from(boardColumns).where(eq(boardColumns.id, row.columnId));
+  const now = new Date();
+  const position = await positionBefore(tx, row.columnId, row.id, null);
+  await tx
+    .update(prints)
+    .set({ isDraft: false, position, createdAt: now, updatedAt: now, completedAt: col?.isDone ? now : null })
+    .where(eq(prints.id, row.id));
+  await recordEvent(tx, { printId: row.id, actorId: actor.id, type: "created", meta: { title: row.title } });
+}
+
+export async function publishPrint(actor: Actor, id: string): Promise<PrintDetail> {
+  return retryOnPositionConflict(() =>
+    transact(async (tx) => {
+      const current = await loadVisible(tx, actor, id);
+      if (!can(actor, "edit", current)) throw new ForbiddenError();
+      if (!current.isDraft) return loadDetail(tx, id);
+      await publishInTx(tx, actor, current);
+      return loadDetail(tx, id);
+    }),
+  );
+}
+
+/** `draft: true` saves the print without filing it: no board card, no notifications. */
+export async function createPrint(actor: Actor, raw: PrintInput, opts: { draft?: boolean } = {}): Promise<PrintDetail> {
   if (!can(actor, "create")) throw new ForbiddenError();
   const input = parseInput(raw);
   const admin = actor.role === "admin";
@@ -119,7 +176,13 @@ export async function createPrint(actor: Actor, raw: PrintInput): Promise<PrintD
         if (!owner || owner.banned) throw new ValidationError("Pick an active user as the owner");
         requesterId = owner.id;
       }
-      const first = await startColumn(tx);
+      // Admins may pick the starting column; everyone else gets the "starts here" column.
+      let first = await startColumn(tx);
+      if (admin && input.columnId) {
+        const [chosen] = await tx.select().from(boardColumns).where(eq(boardColumns.id, input.columnId));
+        if (!chosen) throw new ValidationError("Unknown column");
+        first = chosen;
+      }
       await assertLabelsExist(tx, input.labelIds);
       const position = await positionBefore(tx, first.id, null, null);
 
@@ -140,6 +203,8 @@ export async function createPrint(actor: Actor, raw: PrintInput): Promise<PrintD
           tableColumns: input.tableColumns,
           columnId: first.id,
           position,
+          isDraft: !!opts.draft,
+          completedAt: first.isDone && !opts.draft ? new Date() : null,
           requesterId,
           printerId: admin ? input.printerId : null,
           estMinutes: admin ? input.estMinutes : null,
@@ -161,13 +226,14 @@ export async function createPrint(actor: Actor, raw: PrintInput): Promise<PrintD
           })),
         );
       }
-      await recordEvent(tx, { printId: row.id, actorId: actor.id, type: "created", meta: { title: input.title } });
+      if (!opts.draft) await recordEvent(tx, { printId: row.id, actorId: actor.id, type: "created", meta: { title: input.title } });
       return loadDetail(tx, row.id);
     }),
   );
 }
 
-export async function updatePrint(actor: Actor, id: string, raw: PrintInput): Promise<PrintDetail> {
+/** Editing a draft is silent (no history, no notifications). `publish: true` then files it. */
+export async function updatePrint(actor: Actor, id: string, raw: PrintInput, opts: { publish?: boolean } = {}): Promise<PrintDetail> {
   const input = parseInput(raw);
   const admin = actor.role === "admin";
 
@@ -212,7 +278,12 @@ export async function updatePrint(actor: Actor, id: string, raw: PrintInput): Pr
 
     const diff = diffPrint(before, after);
     const orderChanged = nextRows.map((r) => r.id).join() !== before.tableRows.map((r) => r.id).join();
-    if (diff.length === 0 && !orderChanged) return beforeDetail;
+    const publishing = current.isDraft && !!opts.publish;
+    if (diff.length === 0 && !orderChanged) {
+      if (!publishing) return beforeDetail;
+      await publishInTx(tx, actor, current);
+      return loadDetail(tx, id);
+    }
 
     await assertLabelsExist(tx, input.labelIds);
     if (diff.length > 0) {
@@ -225,6 +296,10 @@ export async function updatePrint(actor: Actor, id: string, raw: PrintInput): Pr
     await tx.delete(printTableRows).where(eq(printTableRows.printId, id));
     if (nextRows.length) {
       await tx.insert(printTableRows).values(nextRows.map((r, i) => ({ ...r, printId: id, position: i })));
+    }
+    if (current.isDraft) {
+      if (publishing) await publishInTx(tx, actor, { ...current, ...next });
+      return loadDetail(tx, id);
     }
     if (diff.length === 0) return loadDetail(tx, id);
     await recordEvent(tx, { printId: id, actorId: actor.id, type: "updated", diff });
@@ -241,6 +316,7 @@ export async function movePrint(
     transact(async (tx) => {
       const current = await loadVisible(tx, actor, id);
       if (!can(actor, "move", current)) throw new ForbiddenError();
+      assertPublished(current);
       if (!UUID_RE.test(to.columnId)) throw new ValidationError("Unknown column");
       const [target] = await tx.select().from(boardColumns).where(eq(boardColumns.id, to.columnId));
       if (!target) throw new ValidationError("Unknown column");
@@ -279,7 +355,8 @@ export async function deletePrint(actor: Actor, id: string): Promise<void> {
     const current = await loadVisible(tx, actor, id);
     if (!can(actor, "delete", current)) throw new ForbiddenError();
     await tx.update(prints).set({ deletedAt: new Date() }).where(eq(prints.id, id));
-    await recordEvent(tx, { printId: id, actorId: actor.id, type: "deleted", meta: { title: current.title } });
+    // A draft was never announced, so deleting it is not either.
+    if (!current.isDraft) await recordEvent(tx, { printId: id, actorId: actor.id, type: "deleted", meta: { title: current.title } });
   });
 }
 

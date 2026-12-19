@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export function MainNav({ items }: { items: { href: string; label: string }[] }) {
+export function MainNav({ items }: { items: { href: string; label: string; badge?: number }[] }) {
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" || pathname.startsWith("/prints") : pathname.startsWith(href));
   return (
@@ -20,6 +20,7 @@ export function MainNav({ items }: { items: { href: string; label: string }[] })
           )}
         >
           {n.label}
+          {n.badge ? <span className="ml-1.5 rounded-full bg-zinc-200 px-1.5 py-0.5 text-xs">{n.badge}</span> : null}
         </Link>
       ))}
     </nav>

@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Controller, useForm, useWatch } from "react-hook-form";
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { emptyPrintInput } from "@/lib/print-form-values";
 import { uploadFiles } from "@/lib/upload";
 import { type PrintInput, PRIORITIES, printInputSchema } from "@/lib/schemas/print";
@@ -21,11 +21,13 @@ export type PrintFormOptions = {
   printers: { id: string; name: string }[];
   /** People an admin can file the print under (not including themselves). Create form only. */
   owners?: { id: string; name: string }[];
+  /** Columns an admin can start a print in (create form only). `starts` marks the default. */
+  columns?: { id: string; name: string; starts: boolean }[];
 };
 
 const selectClass = "h-9 w-full rounded-md border border-zinc-300 bg-card px-2 text-sm";
 
-function Field({ label, htmlFor, error, hint, children }: { label: string; htmlFor: string; error?: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, htmlFor, error, hint, children }: { label: string; htmlFor: string; error?: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
       <label htmlFor={htmlFor} className="text-sm font-medium">
@@ -56,13 +58,17 @@ export function PrintForm({
   isAdmin,
   initial,
   options,
+  isDraft = false,
   onSubmit,
 }: {
   mode: "create" | "edit";
   isAdmin: boolean;
   initial?: PrintInput;
   options: PrintFormOptions;
-  onSubmit: (values: PrintInput) => Promise<ActionResult<{ id: string }>>;
+  /** Editing a draft that has not been filed yet. */
+  isDraft?: boolean;
+  /** `draft: true` keeps it off the board. When editing a draft, `draft: false` files it. Must be a server action. */
+  onSubmit: (values: PrintInput, draft: boolean) => Promise<ActionResult<{ id: string }>>;
 }) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -93,20 +99,25 @@ export function PrintForm({
     setShowTable(false);
   }
 
-  async function submit(values: PrintInput) {
+  async function submit(values: PrintInput, draft: boolean) {
     setServerError(null);
-    const res = await onSubmit(values);
+    const res = await onSubmit(values, draft);
     if (!res.ok) return setServerError(res.error);
     if (staged.length > 0) {
       const failures = await uploadFiles(res.data.id, staged);
       if (failures.length > 0) toast.error(`Print saved, but some files failed: ${failures.join("; ")}`);
     }
-    router.push(`/prints/${res.data.id}`);
+    if (draft) {
+      toast.success("Draft saved");
+      router.push("/drafts");
+    } else {
+      router.push(`/prints/${res.data.id}`);
+    }
     router.refresh();
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} className="mx-auto max-w-3xl space-y-6" noValidate>
+    <form onSubmit={handleSubmit((v) => submit(v, false))} className="mx-auto max-w-3xl space-y-6" noValidate>
       <Field label="Title" htmlFor="title" error={errors.title?.message}>
         <Input id="title" autoFocus {...register("title")} />
       </Field>
@@ -128,7 +139,11 @@ export function PrintForm({
       </div>
 
       <Field label="Description" htmlFor="description" error={errors.description?.message}>
-        <Textarea id="description" rows={3} {...register("description")} />
+        <Controller
+          control={control}
+          name="description"
+          render={({ field }) => <MarkdownEditor id="description" value={field.value ?? ""} onChange={field.onChange} />}
+        />
       </Field>
 
       <Controller
@@ -151,9 +166,9 @@ export function PrintForm({
         </Field>
         <Field label="Quantity" htmlFor="quantity" error={errors.quantity?.message} hint={tableRows.length > 0 ? "Total comes from the table below" : undefined}>
           {tableRows.length > 0 ? (
-            <Input id="quantity" type="number" disabled value={tableTotal} readOnly />
+            <Input key="quantity-total" id="quantity" type="number" disabled value={tableTotal} readOnly />
           ) : (
-            <Input id="quantity" type="number" min={1} max={999} {...register("quantity", { valueAsNumber: true })} />
+            <Input key="quantity-input" id="quantity" type="number" min={1} max={999} {...register("quantity", { valueAsNumber: true })} />
           )}
         </Field>
       </div>
@@ -245,18 +260,32 @@ export function PrintForm({
         />
       )}
 
-      {isAdmin && mode === "create" && options.owners && options.owners.length > 0 && (
-        <section className="max-w-sm">
-          <Field label="Owner" htmlFor="requesterId" hint="Who this print is for. They see it on their board and hear about comments and questions.">
-            <select id="requesterId" className={selectClass} {...register("requesterId", { setValueAs: (v) => v || null })}>
-              <option value="">Me</option>
-              {options.owners.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+      {isAdmin && mode === "create" && ((options.owners?.length ?? 0) > 0 || (options.columns?.length ?? 0) > 0) && (
+        <section className="grid gap-4 sm:grid-cols-2">
+          {options.owners && options.owners.length > 0 && (
+            <Field label="Owner" htmlFor="requesterId" hint="Who this print is for. They see it on their board and hear about comments and questions.">
+              <select id="requesterId" className={selectClass} {...register("requesterId", { setValueAs: (v) => v || null })}>
+                <option value="">Me</option>
+                {options.owners.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          {options.columns && options.columns.length > 0 && (
+            <Field label="Column" htmlFor="columnId" hint="Where it lands on the board.">
+              <select id="columnId" className={selectClass} {...register("columnId", { setValueAs: (v) => v || null })}>
+                <option value="">Default ({options.columns.find((c) => c.starts)?.name ?? options.columns[0].name})</option>
+                {options.columns.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
         </section>
       )}
 
@@ -325,10 +354,15 @@ export function PrintForm({
           {serverError}
         </p>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={isSubmitting}>
-          {mode === "create" ? "Create print" : "Save changes"}
+          {mode === "create" ? "Create print" : isDraft ? "Publish" : "Save changes"}
         </Button>
+        {(mode === "create" || isDraft) && (
+          <Button type="button" variant="outline" disabled={isSubmitting} onClick={handleSubmit((v) => submit(v, true))}>
+            Save draft
+          </Button>
+        )}
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>

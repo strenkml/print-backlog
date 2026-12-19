@@ -18,9 +18,10 @@ export default async function EditPrintPage({ params }: PageProps<"/prints/[id]/
   const options = await getFilterOptions(actor);
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">Edit print</h1>
+      <h1 className="mb-4 text-xl font-semibold">{print.isDraft ? "Edit draft" : "Edit print"}</h1>
       <PrintForm
         mode="edit"
+        isDraft={print.isDraft}
         isAdmin={actor.role === "admin"}
         initial={detailToInput(print)}
         options={{ labels: options.labels, printers: options.printers }}

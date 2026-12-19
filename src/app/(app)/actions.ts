@@ -8,7 +8,7 @@ import { markRead } from "@/server/services/notifications";
 import { removeAttachment } from "@/server/services/attachments";
 import { addComment, editComment } from "@/server/services/comments";
 import { duplicatePrint, setArchived, setNeedsInfo, setPrintedCount } from "@/server/services/print-actions";
-import { createPrint, deletePrint, movePrint, updatePrint } from "@/server/services/prints";
+import { createPrint, deletePrint, movePrint, publishPrint, updatePrint } from "@/server/services/prints";
 
 export async function moveAction(
   printId: string,
@@ -25,22 +25,25 @@ export async function moveAction(
   return { ok: true, data: undefined };
 }
 
-export async function createPrintAction(values: PrintInput): Promise<ActionResult<{ id: string }>> {
+export async function createPrintAction(values: PrintInput, draft = false): Promise<ActionResult<{ id: string }>> {
   const actor = await requireActor();
   try {
-    const print = await createPrint(actor, values);
+    const print = await createPrint(actor, values, { draft });
     revalidatePath("/");
+    revalidatePath("/drafts");
     return { ok: true, data: { id: print.id } };
   } catch (e) {
     return { ok: false, error: toActionError(e) };
   }
 }
 
-export async function updatePrintAction(id: string, values: PrintInput): Promise<ActionResult<{ id: string }>> {
+export async function updatePrintAction(id: string, values: PrintInput, draft = false): Promise<ActionResult<{ id: string }>> {
   const actor = await requireActor();
   try {
-    await updatePrint(actor, id, values);
+    // Saving a draft keeps it a draft; any other save also files a draft (and is a plain edit otherwise).
+    await updatePrint(actor, id, values, { publish: !draft });
     revalidatePath("/");
+    revalidatePath("/drafts");
     revalidatePath(`/prints/${id}`);
     return { ok: true, data: { id } };
   } catch (e) {
@@ -68,7 +71,12 @@ export async function archiveAction(id: string, archived: boolean) {
   return run(id, (a) => setArchived(a, id, archived));
 }
 export async function deleteAction(id: string) {
+  revalidatePath("/drafts");
   return run(id, (a) => deletePrint(a, id));
+}
+export async function publishAction(id: string) {
+  revalidatePath("/drafts");
+  return run(id, async (a) => ({ id: (await publishPrint(a, id)).id }));
 }
 export async function needsInfoAction(id: string, note: string | null) {
   return run(id, (a) => setNeedsInfo(a, id, note));

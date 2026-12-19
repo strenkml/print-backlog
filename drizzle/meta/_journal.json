@@ -43,6 +43,13 @@
       "when": 1797649630510,
       "tag": "0005_serious_warstar",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797651709154,
+      "tag": "0006_draft_prints",
+      "breakpoints": true
     }
   ]
 }

@@ -3,17 +3,18 @@ import { Logo } from "@/components/logo";
 import { MainNav } from "@/components/main-nav";
 import { NotificationBell } from "@/components/notifications/bell";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-import { SignOutButton } from "@/components/sign-out-button";
+import { UserMenu } from "@/components/user-menu";
+import { countDrafts } from "@/server/services/prints";
 import { listNotifications, unreadCount } from "@/server/services/notifications";
 import { requireActor } from "@/server/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const actor = await requireActor();
-  const [recent, unread] = await Promise.all([listNotifications(actor, { limit: 30 }), unreadCount(actor)]);
+  const [recent, unread, drafts] = await Promise.all([listNotifications(actor, { limit: 30 }), unreadCount(actor), countDrafts(actor)]);
   const nav = [
     { href: "/", label: "Board" },
+    ...(drafts > 0 ? [{ href: "/drafts", label: "Drafts", badge: drafts }] : []),
     { href: "/archive", label: "Archive" },
-    { href: "/settings", label: "Settings" },
     ...(actor.role === "admin" ? [{ href: "/admin", label: "Admin" }] : []),
   ];
   return (
@@ -31,8 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="ml-auto flex items-center gap-2 text-sm text-zinc-600">
             <ThemeToggle />
             <NotificationBell initial={recent} initialUnread={unread} />
-            <span className="hidden max-w-40 truncate font-medium text-zinc-800 md:inline">{actor.name}</span>
-            <SignOutButton />
+            <UserMenu name={actor.name ?? "Account"} />
           </div>
         </div>
       </header>

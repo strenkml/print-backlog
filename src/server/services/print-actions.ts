@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { appSettings, attachments, boardColumns, printLabels, printTableRows, prints } from "@/db/schema";
 import { ForbiddenError, NotFoundError, ValidationError, type Actor, can } from "@/server/authz";
 import { recordEvent, transact } from "./events";
-import { loadDetail, loadVisible, positionBefore, retryOnPositionConflict, startColumn } from "./print-internals";
+import { assertPublished, loadDetail, loadVisible, positionBefore, retryOnPositionConflict, startColumn } from "./print-internals";
 import type { PrintDetail } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -15,7 +15,7 @@ export async function setPrintedCount(
   printedCount: number,
 ): Promise<PrintDetail> {
   return transact(async (tx) => {
-    await loadVisible(tx, actor, printId);
+    assertPublished(await loadVisible(tx, actor, printId));
     if (!can(actor, "admin")) throw new ForbiddenError();
     const [row] = await tx
       .select()
@@ -45,6 +45,7 @@ export async function duplicatePrint(actor: Actor, id: string): Promise<PrintDet
   return retryOnPositionConflict(() =>
     transact(async (tx) => {
       const current = await loadVisible(tx, actor, id);
+      assertPublished(current);
       if (!can(actor, "create")) throw new ForbiddenError();
       const src = await loadDetail(tx, current.id);
       const first = await startColumn(tx);
@@ -109,6 +110,7 @@ export async function duplicatePrint(actor: Actor, id: string): Promise<PrintDet
 export async function setArchived(actor: Actor, id: string, archived: boolean): Promise<void> {
   await transact(async (tx) => {
     const current = await loadVisible(tx, actor, id);
+    assertPublished(current);
     if (!can(actor, "admin")) throw new ForbiddenError();
     if (Boolean(current.archivedAt) === archived) return;
     // Restoring restarts the archive timer; otherwise the next sweep would archive the card again at once.
@@ -153,7 +155,7 @@ export async function sweepArchive(now: Date = new Date()): Promise<number> {
 /** Admin asks the requester for information (note) or clears the flag (note = null). */
 export async function setNeedsInfo(actor: Actor, id: string, note: string | null): Promise<void> {
   await transact(async (tx) => {
-    await loadVisible(tx, actor, id);
+    assertPublished(await loadVisible(tx, actor, id));
     if (!can(actor, "admin")) throw new ForbiddenError();
     if (note === null) {
       await tx.update(prints).set({ needsInfo: false, needsInfoNote: null }).where(eq(prints.id, id));
