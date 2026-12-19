@@ -71,7 +71,7 @@ export function NotificationBell({ initial, initialUnread }: { initial: Notifica
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="relative rounded p-1.5 text-zinc-600 hover:bg-zinc-100"
+        className="relative rounded-md p-2 text-zinc-600 hover:bg-zinc-100"
       >
         <Bell className="size-5" />
         {unread > 0 && (
@@ -81,11 +81,11 @@ export function NotificationBell({ initial, initialUnread }: { initial: Notifica
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-80 rounded-md border border-zinc-200 bg-card shadow-lg">
+        <div className="absolute right-0 z-30 mt-1 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-zinc-200 bg-card shadow-lg">
           <div className="flex items-center justify-between border-b border-zinc-100 px-3 py-2">
             <span className="text-sm font-semibold">Notifications</span>
             {unread > 0 && (
-              <button type="button" className="text-xs text-blue-700 hover:underline" onClick={markAll}>
+              <button type="button" className="text-xs text-primary hover:underline" onClick={markAll}>
                 Mark all read
               </button>
             )}

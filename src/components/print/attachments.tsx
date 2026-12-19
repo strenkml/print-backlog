@@ -91,7 +91,7 @@ export function AttachmentsSection({ printId, attachments, canEdit }: { printId:
         <ul className="space-y-1 text-sm">
           {models.map((a) => (
             <li key={a.id} className="flex items-center gap-2">
-              <a href={`/api/attachments/${a.id}`} download={a.filename} className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+              <a href={`/api/attachments/${a.id}`} download={a.filename} className="inline-flex items-center gap-1 text-primary hover:underline">
                 <Download className="size-3.5" /> {a.filename}
               </a>
               <span className="text-xs text-zinc-500">{formatSize(a.size)}</span>

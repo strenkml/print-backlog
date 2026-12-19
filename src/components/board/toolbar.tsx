@@ -9,7 +9,7 @@ import { MATERIALS } from "@/lib/materials";
 import { PRIORITIES } from "@/lib/schemas/print";
 import type { FilterOptions } from "@/server/services/lookups";
 
-const selectClass = "h-9 rounded-md border border-zinc-300 bg-card px-2 text-sm";
+const selectClass = "h-10 min-w-0 rounded-lg border border-zinc-300 bg-card px-2.5 text-sm shadow-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
 const FILTER_KEYS = ["q", "requester", "material", "printer", "label", "priority", "needsInfo"] as const;
 
 export function Toolbar({ options, canCreate }: { options: FilterOptions; canCreate: boolean }) {
@@ -52,16 +52,16 @@ export function Toolbar({ options, canCreate }: { options: FilterOptions; canCre
   );
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-2 top-2.5 size-4 text-zinc-400" />
+    <div className="mb-5 flex flex-wrap items-center gap-2">
+      <div className="relative w-full sm:w-auto">
+        <Search className="pointer-events-none absolute left-3 top-3 size-4 text-zinc-400" />
         <input
           type="search"
           aria-label="Search prints"
           placeholder="Search prints"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="h-9 w-56 rounded-md border border-zinc-300 bg-card pl-8 pr-2 text-sm"
+          className="h-10 w-full rounded-lg border border-zinc-300 bg-card pl-9 pr-3 text-sm shadow-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:w-64"
         />
       </div>
       {options.requesters.length > 0 &&
@@ -75,7 +75,7 @@ export function Toolbar({ options, canCreate }: { options: FilterOptions; canCre
       {options.printers.length > 0 &&
         sel("printer", "Printer", options.printers.map((p) => ({ value: p.id, label: p.name })))}
       {options.labels.length > 0 && sel("label", "Label", options.labels.map((l) => ({ value: l.id, label: l.name })))}
-      <label className="flex items-center gap-1.5 text-sm">
+      <label className="flex items-center gap-2 px-1 text-sm">
         <input
           type="checkbox"
           checked={params.get("needsInfo") === "1"}
@@ -96,7 +96,7 @@ export function Toolbar({ options, canCreate }: { options: FilterOptions; canCre
         </Button>
       )}
       {canCreate && (
-        <Button render={<Link href="/prints/new" />} nativeButton={false} size="sm" className="ml-auto">
+        <Button render={<Link href="/prints/new" />} nativeButton={false} className="ml-auto">
           <Plus className="size-4" /> New print
         </Button>
       )}

@@ -60,7 +60,7 @@ export function ArchiveList({ items, showRequester, canRestore }: { items: Archi
           {sorted.map(({ card, columnName }) => (
             <tr key={card.id} className="border-b border-zinc-100 last:border-0">
               <td className="px-3 py-2">
-                <Link href={`/prints/${card.id}`} className="font-medium text-blue-700 hover:underline">
+                <Link href={`/prints/${card.id}`} className="font-medium text-primary hover:underline">
                   {card.title}
                 </Link>
                 <span className="ml-2 text-xs text-zinc-500">{columnName}</span>

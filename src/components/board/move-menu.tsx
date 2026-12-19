@@ -22,7 +22,7 @@ export function MoveMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label="Move to…" />}
+        render={<Button variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Move to…" />}
       >
         <ArrowRightLeft className="size-4" />
       </DropdownMenuTrigger>

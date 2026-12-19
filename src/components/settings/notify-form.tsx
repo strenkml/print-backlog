@@ -47,20 +47,22 @@ export function NotifyForm({ initialTopic, initialPrefs }: { initialTopic: strin
           </p>
         )}
       </div>
-      <fieldset className="space-y-1">
-        <legend className="mb-1 text-sm font-medium">Notify me when</legend>
-        {NOTIFY_EVENTS.map((e) => (
-          <label key={e.type} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={prefs[e.type] !== false}
-              onChange={(ev) => { setPrefs((p) => ({ ...p, [e.type]: ev.target.checked })); setDirty(true); }}
-            />
-            {e.label}
-          </label>
-        ))}
-        <p className="pt-1 text-xs text-zinc-500">Turning one off hides it from the bell and from push. You only ever hear about events that involve you.</p>
-      </fieldset>
+      {enabled && (
+        <fieldset className="space-y-1">
+          <legend className="mb-1 text-sm font-medium">Notify me when</legend>
+          {NOTIFY_EVENTS.map((e) => (
+            <label key={e.type} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={prefs[e.type] !== false}
+                onChange={(ev) => { setPrefs((p) => ({ ...p, [e.type]: ev.target.checked })); setDirty(true); }}
+              />
+              {e.label}
+            </label>
+          ))}
+          <p className="pt-1 text-xs text-zinc-500">Turning one off hides it from the bell and from push. You only ever hear about events that involve you.</p>
+        </fieldset>
+      )}
       <div className="flex gap-2">
         <Button onClick={save} disabled={busy || !dirty}>Save</Button>
         <Button variant="outline" onClick={test} disabled={busy || dirty || !initialTopic}>Send test push</Button>

@@ -2,8 +2,12 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { Logo } from "@/components/logo";
 import { authClient } from "@/lib/auth-client";
 import { safeNext } from "@/lib/safe-next";
+
+const inputClass =
+  "mt-1 w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2.5 font-normal focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
 
 function LoginForm() {
   const router = useRouter();
@@ -43,21 +47,25 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg border border-zinc-200 bg-card p-6 shadow-sm">
-      <h1 className="text-xl font-semibold">Print Backlog</h1>
-      <label className="block text-sm">
+    <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-xl border border-zinc-300 bg-card p-7 shadow-[0_2px_0_var(--color-zinc-300)]">
+      <div className="flex flex-col items-center gap-2 pb-2 text-center">
+        <Logo className="size-14 drop-shadow-sm" />
+        <h1 className="text-2xl font-semibold tracking-tight">Print Backlog</h1>
+        <p className="text-sm text-zinc-500">Sign in to see the print queue</p>
+      </div>
+      <label className="block text-sm font-medium">
         Username
-        <input name="username" autoComplete="username" required className="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
+        <input name="username" autoComplete="username" required className={inputClass} />
       </label>
-      <label className="block text-sm">
+      <label className="block text-sm font-medium">
         Password
-        <input name="password" type="password" autoComplete="current-password" required className="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
+        <input name="password" type="password" autoComplete="current-password" required className={inputClass} />
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <button disabled={busy} className="w-full rounded bg-primary px-3 py-2 text-primary-foreground disabled:opacity-60">
+      <button disabled={busy} className="w-full rounded-lg bg-primary px-3 py-2.5 font-medium text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-60">
         {busy ? "Signing in…" : "Sign in"}
       </button>
-      <button type="button" disabled={busy} onClick={onPasskey} className="w-full rounded border border-zinc-300 px-3 py-2 text-sm disabled:opacity-60">
+      <button type="button" disabled={busy} onClick={onPasskey} className="w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm font-medium hover:bg-zinc-50 disabled:opacity-60">
         Sign in with a passkey
       </button>
     </form>
@@ -66,7 +74,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-zinc-50 p-4">
+    <main className="flex min-h-screen items-center justify-center plate-grid bg-zinc-50 p-4">
       <Suspense>
         <LoginForm />
       </Suspense>

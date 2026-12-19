@@ -11,13 +11,15 @@ export function SignOutButton() {
     <Button
       variant="ghost"
       size="sm"
+      aria-label="Sign out"
+      title="Sign out"
       onClick={async () => {
         await authClient.signOut();
         router.replace("/login");
         router.refresh();
       }}
     >
-      <LogOut className="size-4" /> Sign out
+      <LogOut className="size-4" /> <span className="hidden sm:inline">Sign out</span>
     </Button>
   );
 }

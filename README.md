@@ -56,9 +56,9 @@ Open `APP_URL` and sign in as the admin. On every start the app applies database
 ### First users
 
 1. Sign in as the admin and open **Admin > Users**.
-2. Add a user (username, display name, password of 12+ characters). Members start with: add, edit own, delete own, comment. Moving cards and seeing everyone's prints are off.
+2. Add a user (username, display name, and a temporary password of 12+ characters). Members start with: add, edit own, delete own, comment. Moving cards and seeing everyone's prints are off.
 3. Tick the boxes under their name to change what they can do. Changes apply immediately.
-4. Share the address and the password. They can change it under **Settings**.
+4. Share the address and the temporary password. At first sign-in they choose their own password, then get the chance to add a passkey or two-factor sign-in. Setting a new password for someone else later makes it temporary again.
 
 Disabling a user signs them out at once. A user who owns prints cannot be deleted, only disabled.
 
@@ -191,5 +191,4 @@ All authorization lives in `src/server/authz.ts` and the services in `src/server
 ## Not built yet
 
 - Spoolman: show filament in stock next to the material and color pickers.
-- Import from a Trello export.
 - Two-factor sign-in.

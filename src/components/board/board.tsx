@@ -133,9 +133,9 @@ export function Board({
   }
 
   const board = (
-    <div className="flex items-start gap-3 overflow-x-auto pb-4">
-      {columns.map((column) => (
-        <ColumnShell key={column.id} column={column} sortable={canMove}>
+    <div className="flex items-start gap-4 overflow-x-auto pb-4">
+      {columns.map((column, index) => (
+        <ColumnShell key={column.id} column={column} index={index} sortable={canMove}>
           {column.cards.map((card) => {
             const props = {
               card,
@@ -147,7 +147,7 @@ export function Board({
             };
             return canMove ? <SortableCard key={card.id} id={card.id} {...props} /> : <PrintCard key={card.id} {...props} />;
           })}
-          {column.cards.length === 0 && <p className="px-1 py-3 text-center text-xs text-zinc-400">Nothing here</p>}
+          {column.cards.length === 0 && <p className="px-1 py-4 text-center text-sm text-zinc-400">Nothing here</p>}
         </ColumnShell>
       ))}
     </div>

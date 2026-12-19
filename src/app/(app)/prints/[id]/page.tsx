@@ -18,7 +18,7 @@ import { requireActor } from "@/server/session";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[9rem_1fr] gap-2 py-1.5 text-sm">
+    <div className="grid grid-cols-[6.5rem_1fr] gap-2 py-2 text-sm sm:grid-cols-[9rem_1fr]">
       <dt className="text-zinc-500">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
@@ -55,8 +55,8 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
           ← Board
         </Link>
         <div className="mt-1 flex flex-wrap items-baseline gap-3">
-          <h1 className="text-2xl font-semibold">{print.title}</h1>
-          {column && <span className="rounded bg-zinc-200 px-2 py-0.5 text-xs font-medium">{column.name}</span>}
+          <h1 className="text-2xl font-semibold tracking-tight">{print.title}</h1>
+          {column && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{column.name}</span>}
           {print.archivedAt && <span className="rounded bg-zinc-200 px-2 py-0.5 text-xs">Archived</span>}
         </div>
       </div>
@@ -78,7 +78,7 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
         </div>
       )}
 
-      <dl className="divide-y divide-zinc-100 rounded-md border border-zinc-200 bg-card px-3">
+      <dl className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-card px-4 shadow-sm">
         <Row label="Requested by">{print.requesterName}</Row>
         <Row label="Material">
           <span className="font-medium">{materialLabel(print.material, print.materialOther)}</span>
@@ -101,7 +101,7 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
         )}
         {print.sourceUrl && (
           <Row label="Link">
-            <a href={print.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+            <a href={print.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
               {print.sourceUrl} <ExternalLink className="size-3" />
             </a>
           </Row>
