@@ -67,6 +67,7 @@ export function PrintForm({
   const [staged, setStaged] = useState<File[]>([]);
   const defaults = initial ?? emptyPrintInput();
   const [showTable, setShowTable] = useState(defaults.tableColumns.length > 0 || defaults.tableRows.length > 0);
+  const [confirmRemoveTable, setConfirmRemoveTable] = useState(false);
 
   const {
     register,
@@ -82,6 +83,13 @@ export function PrintForm({
   const tableRows = useWatch({ control, name: "tableRows" });
   const tableTotal = tableRows.reduce((n, r) => n + r.qty, 0);
   const optionalNumber = { setValueAs: (v: unknown) => (v === "" || v == null ? null : Number(v)) };
+
+  function removeTable() {
+    setValue("tableColumns", [], { shouldDirty: true });
+    setValue("tableRows", [], { shouldDirty: true });
+    setConfirmRemoveTable(false);
+    setShowTable(false);
+  }
 
   async function submit(values: PrintInput) {
     setServerError(null);
@@ -155,7 +163,28 @@ export function PrintForm({
           </Button>
         ) : (
           <>
-            <h3 className="text-sm font-medium">Sizes</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-medium">Sizes</h3>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => (tableRows.length > 0 || tableColumns.length > 0 ? setConfirmRemoveTable(true) : removeTable())}
+              >
+                <X className="size-4" /> Remove table
+              </Button>
+            </div>
+            {confirmRemoveTable && (
+              <div role="alert" className="flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm">
+                <span>Remove the table and its {tableRows.length} {tableRows.length === 1 ? "row" : "rows"}? Quantity goes back to a single number.</span>
+                <Button type="button" size="sm" variant="destructive" onClick={removeTable}>
+                  Remove table
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => setConfirmRemoveTable(false)}>
+                  Keep it
+                </Button>
+              </div>
+            )}
             <TableEditor
               value={{ columns: tableColumns, rows: tableRows }}
               canEditPrinted={isAdmin && mode === "edit"}

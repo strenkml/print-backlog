@@ -4,7 +4,9 @@ import { MATERIALS } from "@/lib/materials";
 import { cn } from "@/lib/utils";
 import type { Material } from "@/server/services/types";
 
-const ORDER: Material[] = ["pla", "petg", "tpu", "asa", "abs", "other", "any"];
+const ORDER: Material[] = ["pla", "petg", "tpu", "asa", "other", "any"];
+// ABS is no longer offered, but a print that already uses it keeps showing it so editing does not silently change it.
+const LEGACY: Material = "abs";
 
 /** Radio cards: every material with its short description. */
 export function MaterialPicker({ value, onChange }: { value: Material; onChange: (m: Material) => void }) {
@@ -12,7 +14,7 @@ export function MaterialPicker({ value, onChange }: { value: Material; onChange:
     <fieldset>
       <legend className="mb-1 text-sm font-medium">Material</legend>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {ORDER.map((m) => {
+        {(value === LEGACY ? [...ORDER.slice(0, 4), LEGACY, ...ORDER.slice(4)] : ORDER).map((m) => {
           const { label, blurb } = MATERIALS[m];
           const selected = value === m;
           return (

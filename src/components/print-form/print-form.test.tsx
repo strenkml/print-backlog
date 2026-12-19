@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MATERIALS } from "@/lib/materials";
@@ -24,13 +24,18 @@ const setup = (props: Partial<React.ComponentProps<typeof PrintForm>> = {}) => {
 };
 
 describe("material picker", () => {
-  it("offers PLA, PETG, TPU, ASA, ABS, Other and No preference, each with its description", () => {
+  it("offers PLA, PETG, TPU, ASA, Other and No preference, each with its description", () => {
     setup();
-    for (const key of ["pla", "petg", "tpu", "asa", "abs", "other", "any"] as const) {
+    for (const key of ["pla", "petg", "tpu", "asa", "other", "any"] as const) {
       const m = MATERIALS[key];
       expect(screen.getByRole("radio", { name: new RegExp(m.label) })).toBeInTheDocument();
       expect(screen.getByText(m.blurb)).toBeInTheDocument();
     }
+  });
+
+  it("does not offer ABS for a new print", () => {
+    setup();
+    expect(screen.queryByRole("radio", { name: /ABS/ })).toBeNull();
   });
 
   it("defaults to No preference", () => {
@@ -146,6 +151,21 @@ describe("table mode", () => {
     await user.click(screen.getByRole("button", { name: /add row/i }));
     expect(screen.getByLabelText("Quantity")).toBeDisabled();
     expect(screen.getByText("Total: 1 piece")).toBeInTheDocument();
+  });
+
+  it("removes the table and goes back to a single quantity", async () => {
+    const { onSubmit, user } = setup();
+    await user.type(screen.getByLabelText("Title"), "Shelf");
+    await user.click(screen.getByRole("button", { name: /multiple sizes/i }));
+    await user.click(screen.getByRole("button", { name: /add column/i }));
+    await user.click(screen.getByRole("button", { name: /add row/i }));
+    await user.click(screen.getByRole("button", { name: /remove table/i }));
+    await user.click(within(screen.getByRole("alert")).getByRole("button", { name: /remove table/i }));
+    expect(screen.getByRole("button", { name: /multiple sizes/i })).toBeInTheDocument();
+    expect(screen.getByLabelText("Quantity")).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: /create print/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ tableColumns: [], tableRows: [] });
   });
 
   it("submits columns and rows", async () => {
