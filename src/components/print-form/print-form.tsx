@@ -21,7 +21,7 @@ export type PrintFormOptions = {
   printers: { id: string; name: string }[];
 };
 
-const selectClass = "h-9 w-full rounded-md border border-zinc-300 bg-white px-2 text-sm";
+const selectClass = "h-9 w-full rounded-md border border-zinc-300 bg-card px-2 text-sm";
 
 function Field({ label, htmlFor, error, hint, children }: { label: string; htmlFor: string; error?: string; hint?: string; children: React.ReactNode }) {
   return (

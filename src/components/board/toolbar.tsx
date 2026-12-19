@@ -9,7 +9,7 @@ import { MATERIALS } from "@/lib/materials";
 import { PRIORITIES } from "@/lib/schemas/print";
 import type { FilterOptions } from "@/server/services/lookups";
 
-const selectClass = "h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm";
+const selectClass = "h-9 rounded-md border border-zinc-300 bg-card px-2 text-sm";
 const FILTER_KEYS = ["q", "requester", "material", "printer", "label", "priority", "needsInfo"] as const;
 
 export function Toolbar({ options, canCreate }: { options: FilterOptions; canCreate: boolean }) {
@@ -61,7 +61,7 @@ export function Toolbar({ options, canCreate }: { options: FilterOptions; canCre
           placeholder="Search prints"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="h-9 w-56 rounded-md border border-zinc-300 bg-white pl-8 pr-2 text-sm"
+          className="h-9 w-56 rounded-md border border-zinc-300 bg-card pl-8 pr-2 text-sm"
         />
       </div>
       {options.requesters.length > 0 &&

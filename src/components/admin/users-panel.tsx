@@ -31,7 +31,7 @@ function UserCard({ u, isSelf }: { u: UserRow; isSelf: boolean }) {
   const isAdmin = u.role === "admin";
 
   return (
-    <li className="space-y-3 rounded-md border border-zinc-200 bg-white p-3">
+    <li className="space-y-3 rounded-md border border-zinc-200 bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{u.name}</span>
         <span className="text-sm text-zinc-500">@{u.username}</span>
@@ -116,7 +116,7 @@ export function UsersPanel({ users, currentUserId }: { users: UserRow[]; current
   return (
     <div className="space-y-6">
       <form
-        className="grid gap-2 rounded-md border border-zinc-200 bg-white p-3 sm:grid-cols-5"
+        className="grid gap-2 rounded-md border border-zinc-200 bg-card p-3 sm:grid-cols-5"
         onSubmit={(e) => {
           e.preventDefault();
           run(() => createUserAction(form), {

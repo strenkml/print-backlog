@@ -30,7 +30,7 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
+    <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg border border-zinc-200 bg-card p-6 shadow-sm">
       <h1 className="text-xl font-semibold">Print Backlog</h1>
       <label className="block text-sm">
         Username
@@ -41,7 +41,7 @@ function LoginForm() {
         <input name="password" type="password" autoComplete="current-password" required className="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <button disabled={busy} className="w-full rounded bg-zinc-900 px-3 py-2 text-white disabled:opacity-60">
+      <button disabled={busy} className="w-full rounded bg-primary px-3 py-2 text-primary-foreground disabled:opacity-60">
         {busy ? "Signing in…" : "Sign in"}
       </button>
     </form>

@@ -44,7 +44,7 @@ export function ArchiveList({ items, showRequester, canRestore }: { items: Archi
   if (items.length === 0) return <p className="text-sm text-zinc-500">Nothing archived.</p>;
   const sorted = [...items].sort((a, b) => (b.card.archivedAt?.getTime() ?? 0) - (a.card.archivedAt?.getTime() ?? 0));
   return (
-    <div className="overflow-x-auto rounded-md border border-zinc-200 bg-white">
+    <div className="overflow-x-auto rounded-md border border-zinc-200 bg-card">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">

@@ -19,7 +19,7 @@ export function PrintersPanel({ printers }: { printers: { id: string; name: stri
       {printers.length === 0 && <p className="text-sm text-zinc-500">No printers yet.</p>}
       <ul className="space-y-2">
         {printers.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 rounded-md border border-zinc-200 bg-white p-3">
+          <li key={p.id} className="flex items-center gap-3 rounded-md border border-zinc-200 bg-card p-3">
             <span className={p.active ? "" : "text-zinc-400 line-through"}>{p.name}</span>
             <Button size="sm" variant="outline" className="ml-auto" disabled={pending} onClick={() => run(() => setPrinterActiveAction(p.id, !p.active))}>
               {p.active ? "Retire" : "Reactivate"}
@@ -53,7 +53,7 @@ export function LabelsPanel({ labels }: { labels: { id: string; name: string; co
       {labels.length === 0 && <p className="text-sm text-zinc-500">No labels yet.</p>}
       <ul className="space-y-2">
         {labels.map((l) => (
-          <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-md border border-zinc-200 bg-white p-3">
+          <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-md border border-zinc-200 bg-card p-3">
             <span className="size-3 rounded-full" style={{ backgroundColor: l.color }} aria-hidden />
             <span>{l.name}</span>
             {confirmId === l.id ? (

@@ -117,6 +117,38 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/*
+ * Much of the app is styled with raw zinc/red/amber utilities. In dark mode the
+ * zinc scale is flipped and the pale tinted backgrounds/dark text are swapped,
+ * so those classes follow the theme without a dark: variant on each one.
+ */
+.dark {
+  color-scheme: dark;
+  --color-zinc-50: oklch(14.1% 0.005 285.823);
+  --color-zinc-100: oklch(21% 0.006 285.885);
+  --color-zinc-200: oklch(27.4% 0.006 286.033);
+  --color-zinc-300: oklch(37% 0.013 285.805);
+  --color-zinc-400: oklch(44.2% 0.017 285.786);
+  --color-zinc-500: oklch(70.5% 0.015 286.067);
+  --color-zinc-600: oklch(87.1% 0.006 286.286);
+  --color-zinc-700: oklch(92% 0.004 286.32);
+  --color-zinc-800: oklch(96.7% 0.001 286.375);
+  --color-zinc-900: oklch(98.5% 0 0);
+  --color-red-50: oklch(25.8% 0.092 26.042);
+  --color-red-100: oklch(39.6% 0.141 25.723);
+  --color-red-200: oklch(44.4% 0.177 26.899);
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-amber-50: oklch(27.9% 0.077 45.635);
+  --color-amber-100: oklch(41.4% 0.112 45.904);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(55.5% 0.163 48.998);
+  --color-amber-900: oklch(96.2% 0.059 95.617);
+  --color-orange-100: oklch(40.8% 0.123 38.172);
+  --color-orange-800: oklch(90.1% 0.076 70.697);
+  --color-blue-700: oklch(80.9% 0.105 251.813);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

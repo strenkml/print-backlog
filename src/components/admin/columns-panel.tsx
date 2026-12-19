@@ -27,7 +27,7 @@ function ColumnRow({ col, index, all }: { col: Col; index: number; all: Col[] })
   };
 
   return (
-    <li className="space-y-2 rounded-md border border-zinc-200 bg-white p-3">
+    <li className="space-y-2 rounded-md border border-zinc-200 bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="icon" variant="ghost" className="size-7" aria-label={`Move ${col.name} up`} disabled={pending || index === 0} onClick={() => move(index - 1)}>
           <ArrowUp className="size-4" />

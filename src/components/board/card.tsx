@@ -53,7 +53,7 @@ export function PrintCard({
     <article
       data-needs-info={card.needsInfo}
       className={cn(
-        "rounded-md border bg-white p-2.5 text-sm shadow-sm",
+        "rounded-md border bg-card p-2.5 text-sm shadow-sm",
         card.needsInfo ? "border-amber-400 ring-1 ring-amber-300" : "border-zinc-200",
       )}
     >

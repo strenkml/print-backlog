@@ -16,7 +16,7 @@ function CommentItem({ comment, printId, mine }: { comment: CommentDTO; printId:
   const [pending, start] = useTransition();
 
   return (
-    <li className="rounded-md border border-zinc-200 bg-white p-3 text-sm">
+    <li className="rounded-md border border-zinc-200 bg-card p-3 text-sm">
       <div className="mb-1 flex items-baseline gap-2 text-xs text-zinc-500">
         <span className="font-medium text-zinc-800">{comment.authorName}</span>
         <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>

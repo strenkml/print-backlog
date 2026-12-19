@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NotificationBell } from "@/components/notifications/bell";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { SignOutButton } from "@/components/sign-out-button";
 import { listNotifications, unreadCount } from "@/server/services/notifications";
 import { requireActor } from "@/server/session";
@@ -15,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
-      <header className="border-b border-zinc-200 bg-white">
+      <header className="border-b border-zinc-200 bg-card">
         <div className="mx-auto flex max-w-[1800px] items-center gap-6 px-4 py-2">
           <Link href="/" className="font-semibold">
             Print Backlog
@@ -28,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm text-zinc-600">
+            <ThemeToggle />
             <NotificationBell initial={recent} initialUnread={unread} />
             <span>{actor.name}</span>
             <SignOutButton />

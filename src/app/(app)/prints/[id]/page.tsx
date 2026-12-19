@@ -78,7 +78,7 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
         </div>
       )}
 
-      <dl className="divide-y divide-zinc-100 rounded-md border border-zinc-200 bg-white px-3">
+      <dl className="divide-y divide-zinc-100 rounded-md border border-zinc-200 bg-card px-3">
         <Row label="Requested by">{print.requesterName}</Row>
         <Row label="Material">
           <span className="font-medium">{materialLabel(print.material, print.materialOther)}</span>
