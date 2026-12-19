@@ -214,8 +214,8 @@ describe("attachments on create", () => {
     expect(uploadFiles).not.toHaveBeenCalled();
   });
 
-  it("does not offer the file picker in edit mode", () => {
+  it("offers the file picker in edit mode too", () => {
     setup({ mode: "edit" });
-    expect(screen.queryByLabelText("Add files")).toBeNull();
+    expect(screen.queryByLabelText("Add files")).not.toBeNull();
   });
 });

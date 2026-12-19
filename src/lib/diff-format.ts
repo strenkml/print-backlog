@@ -22,6 +22,7 @@ const LABELS: Record<string, string> = {
   quantity: "Quantity",
   priority: "Priority",
   needBy: "Need by",
+  owner: "Owner",
   printerId: "Printer",
   estMinutes: "Estimated time",
   estGrams: "Estimated filament",

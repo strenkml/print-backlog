@@ -17,9 +17,9 @@ export default async function EditPrintPage({ params }: PageProps<"/prints/[id]/
   });
   if (!can(actor, "edit", print)) redirect(`/prints/${id}`);
   const options = await getFilterOptions(actor);
-  // An admin can still reassign a draft's owner and column; once it is filed, the board does that.
-  const placing = print.isDraft && actor.role === "admin";
-  const [users, columns] = placing ? await Promise.all([listUsers(actor), listColumns()]) : [[], []];
+  // An admin can reassign any print's owner, and a draft's column; once it is filed, the board moves it.
+  const isAdmin = actor.role === "admin";
+  const [users, columns] = isAdmin ? await Promise.all([listUsers(actor), print.isDraft ? listColumns() : []]) : [[], []];
   return (
     <>
       <h1 className="mb-4 text-xl font-semibold">{print.isDraft ? "Edit draft" : "Edit print"}</h1>
@@ -27,7 +27,7 @@ export default async function EditPrintPage({ params }: PageProps<"/prints/[id]/
         mode="edit"
         isDraft={print.isDraft}
         isAdmin={actor.role === "admin"}
-        initial={placing ? { ...detailToInput(print), requesterId: print.requesterId, columnId: print.columnId } : detailToInput(print)}
+        initial={isAdmin ? { ...detailToInput(print), requesterId: print.requesterId, columnId: print.isDraft ? print.columnId : null } : detailToInput(print)}
         options={{
           labels: options.labels,
           printers: options.printers,

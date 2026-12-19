@@ -260,7 +260,7 @@ export function PrintForm({
         />
       )}
 
-      {isAdmin && (mode === "create" || isDraft) && ((options.owners?.length ?? 0) > 0 || (options.columns?.length ?? 0) > 0) && (
+      {isAdmin && ((options.owners?.length ?? 0) > 0 || (options.columns?.length ?? 0) > 0) && (
         <section className="grid gap-4 sm:grid-cols-2">
           {options.owners && options.owners.length > 0 && (
             <Field label="Owner" htmlFor="requesterId" hint="Who this print is for. They see it on their board and hear about comments and questions.">
@@ -274,7 +274,7 @@ export function PrintForm({
               </select>
             </Field>
           )}
-          {options.columns && options.columns.length > 0 && (
+          {(mode === "create" || isDraft) && options.columns && options.columns.length > 0 && (
             <Field label="Column" htmlFor="columnId" hint="Where it lands on the board.">
               <select id="columnId" className={selectClass} {...register("columnId", { setValueAs: (v) => v || null })}>
                 {mode === "create" && <option value="">Default ({options.columns.find((c) => c.starts)?.name ?? options.columns[0].name})</option>}
@@ -310,44 +310,42 @@ export function PrintForm({
         </section>
       )}
 
-      {mode === "create" && (
-        <section className="space-y-2">
-          <label htmlFor="attachments" className="flex items-center gap-1.5 text-sm font-medium">
-            <Paperclip className="size-4" /> Photos and model files
-          </label>
-          <input
-            id="attachments"
-            aria-label="Add files"
-            type="file"
-            multiple
-            accept=".png,.jpg,.jpeg,.webp,.gif,.stl,.3mf,.step,.stp,.obj,.f3d"
-            className="block text-sm"
-            onChange={(e) => {
-              const picked = Array.from(e.target.files ?? []);
-              setStaged((prev) => [...prev, ...picked]);
-              e.target.value = "";
-            }}
-          />
-          {staged.length > 0 && (
-            <ul className="space-y-1 text-sm">
-              {staged.map((f, i) => (
-                <li key={`${f.name}-${i}`} className="flex items-center gap-2">
-                  <span className="truncate">{f.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${f.name}`}
-                    className="text-zinc-500 hover:text-red-600"
-                    onClick={() => setStaged((prev) => prev.filter((_, j) => j !== i))}
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-xs text-zinc-500">PNG, JPG, WebP, GIF, STL, 3MF, STEP, OBJ or F3D, up to 50 MB each.</p>
-        </section>
-      )}
+      <section className="space-y-2">
+        <label htmlFor="attachments" className="flex items-center gap-1.5 text-sm font-medium">
+          <Paperclip className="size-4" /> Photos and model files
+        </label>
+        <input
+          id="attachments"
+          aria-label="Add files"
+          type="file"
+          multiple
+          accept=".png,.jpg,.jpeg,.webp,.gif,.stl,.3mf,.step,.stp,.obj,.f3d"
+          className="block text-sm"
+          onChange={(e) => {
+            const picked = Array.from(e.target.files ?? []);
+            setStaged((prev) => [...prev, ...picked]);
+            e.target.value = "";
+          }}
+        />
+        {staged.length > 0 && (
+          <ul className="space-y-1 text-sm">
+            {staged.map((f, i) => (
+              <li key={`${f.name}-${i}`} className="flex items-center gap-2">
+                <span className="truncate">{f.name}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${f.name}`}
+                  className="text-zinc-500 hover:text-red-600"
+                  onClick={() => setStaged((prev) => prev.filter((_, j) => j !== i))}
+                >
+                  <X className="size-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-zinc-500">PNG, JPG, WebP, GIF, STL, 3MF, STEP, OBJ or F3D, up to 50 MB each.</p>
+      </section>
 
       {serverError && (
         <p role="alert" className="text-sm text-red-600">

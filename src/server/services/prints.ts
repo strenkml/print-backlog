@@ -240,22 +240,28 @@ export async function updatePrint(actor: Actor, id: string, raw: PrintInput, opt
   return transact(async (tx) => {
     const loaded = await loadVisible(tx, actor, id);
     if (!can(actor, "edit", loaded)) throw new ForbiddenError();
-    // An admin can still change a draft's owner and column. A filed print moves through the board instead.
+    // An admin can change the owner of any print, and a draft's column too. A filed print moves through the board instead.
     const placement: { requesterId?: string; columnId?: string; position?: string } = {};
-    if (loaded.isDraft && admin) {
+    if (admin) {
       if (input.requesterId && input.requesterId !== loaded.requesterId) {
-        const [owner] = await tx.select({ id: user.id, banned: user.banned }).from(user).where(eq(user.id, input.requesterId));
+        const [owner] = await tx.select({ id: user.id, name: user.name, banned: user.banned }).from(user).where(eq(user.id, input.requesterId));
         if (!owner || owner.banned) throw new ValidationError("Pick an active user as the owner");
         placement.requesterId = owner.id;
+        if (!loaded.isDraft) {
+          const [prev] = await tx.select({ name: user.name }).from(user).where(eq(user.id, loaded.requesterId));
+          await recordEvent(tx, { printId: id, actorId: actor.id, type: "updated", diff: [{ field: "owner", from: prev?.name ?? null, to: owner.name }] });
+        }
       }
+    }
+    if (loaded.isDraft && admin) {
       if (input.columnId && input.columnId !== loaded.columnId) {
         const [col] = await tx.select({ id: boardColumns.id }).from(boardColumns).where(eq(boardColumns.id, input.columnId));
         if (!col) throw new ValidationError("Unknown column");
         placement.columnId = col.id;
         placement.position = await positionBefore(tx, col.id, id, null);
       }
-      if (Object.keys(placement).length > 0) await tx.update(prints).set(placement).where(eq(prints.id, id));
     }
+    if (Object.keys(placement).length > 0) await tx.update(prints).set(placement).where(eq(prints.id, id));
     const current = { ...loaded, ...placement };
     const beforeDetail = await loadDetail(tx, id);
     const before = snapshotOf(beforeDetail);

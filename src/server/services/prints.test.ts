@@ -508,6 +508,20 @@ describe("drafts", () => {
     await expect(updatePrint(matt, (await createPrint(dad, validInput(), { draft: true })).id, validInput({ columnId: "00000000-0000-4000-8000-000000000000" }))).rejects.toBeInstanceOf(ValidationError);
   });
 
+  it("lets an admin reassign a filed print's owner, with a history entry, but not the owner", async () => {
+    const dad = await makeUser("member");
+    const mom = await makeUser("member");
+    const matt = await makeUser("admin");
+    const p = await createPrint(dad, validInput());
+    const before = (await eventsFor(p.id)).length;
+    const byDad = await updatePrint(dad, p.id, validInput({ requesterId: mom.id }));
+    expect(byDad.requesterId).toBe(dad.id);
+    const byMatt = await updatePrint(matt, p.id, validInput({ requesterId: mom.id }));
+    expect(byMatt.requesterId).toBe(mom.id);
+    expect(byMatt.columnId).toBe(backlog.id);
+    expect(await eventsFor(p.id)).toHaveLength(before + 1);
+  });
+
   it("blocks moving a draft and deletes one without a history event", async () => {
     const dad = await makeUser("member", { canMove: true });
     const d = await createPrint(dad, validInput(), { draft: true });
