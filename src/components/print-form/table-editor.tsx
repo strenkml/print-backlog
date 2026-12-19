@@ -1,11 +1,67 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import {
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Columns3, GripVertical, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { TableColumnDef } from "@/db/schema";
+import { cn } from "@/lib/utils";
 import { NumberCell } from "./number-cell";
+
+/** Cell inputs sit flush in the grid: no border until focused. */
+const cellInput = "h-9 w-full rounded-none border-transparent bg-transparent px-2 shadow-none focus-visible:relative focus-visible:z-10 focus-visible:border-ring focus-visible:bg-card";
+const th = "border border-zinc-200 bg-zinc-100 px-2 py-2 text-left text-xs font-semibold text-zinc-700";
+const td = "border border-zinc-200 p-0";
+
+function SortableColumn({
+  column,
+  index,
+  onPatch,
+  onRemove,
+}: {
+  column: TableColumnDef;
+  index: number;
+  onPatch: (patch: Partial<TableColumnDef>) => void;
+  onRemove: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: column.key });
+  const name = column.label.trim() || `column ${index + 1}`;
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn("flex items-center gap-1.5 rounded-lg bg-popover", isDragging && "relative z-10 shadow-lg ring-1 ring-zinc-300")}
+    >
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        aria-label={`Reorder ${name}`}
+        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 active:cursor-grabbing"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="size-4" />
+      </button>
+      <Input aria-label={`Column ${index + 1} name`} placeholder="Name, e.g. Length" value={column.label} maxLength={60} className="min-w-0 flex-1" onChange={(e) => onPatch({ label: e.target.value })} />
+      <Input aria-label={`Column ${index + 1} unit`} placeholder="Unit (optional)" value={column.unit ?? ""} maxLength={10} className="w-32 shrink-0" onChange={(e) => onPatch({ unit: e.target.value || undefined })} />
+      <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Remove column ${name}`} onClick={onRemove}>
+        <Trash2 className="size-4" />
+      </Button>
+    </li>
+  );
+}
 
 export type TableRowValue = {
   id?: string;
@@ -20,7 +76,10 @@ const MAX_ROWS = 100;
 
 const hasValue = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== "";
 
-/** Checklist table: custom columns (length, width, …), one row per size with a quantity. */
+/**
+ * Checklist table: one row per size with a quantity. The custom columns (length, width, …) are
+ * set up in an "Edit columns" dialog so the table itself stays clean.
+ */
 export function TableEditor({
   value,
   onChange,
@@ -32,25 +91,46 @@ export function TableEditor({
   canEditPrinted: boolean;
 }) {
   const { columns, rows } = value;
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const total = rows.reduce((n, r) => n + r.qty, 0);
 
   const addColumn = () => {
     let n = columns.length + 1;
     while (columns.some((c) => c.key === `c${n}`)) n++;
-    onChange({ ...value, columns: [...columns, { key: `c${n}`, label: `Column ${columns.length + 1}` }] });
+    onChange({ ...value, columns: [...columns, { key: `c${n}`, label: "" }] });
   };
   const patchColumn = (key: string, patch: Partial<TableColumnDef>) =>
     onChange({ ...value, columns: columns.map((c) => (c.key === key ? { ...c, ...patch } : c)) });
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = columns.findIndex((c) => c.key === active.id);
+    const to = columns.findIndex((c) => c.key === over.id);
+    if (from >= 0 && to >= 0) onChange({ ...value, columns: arrayMove(columns, from, to) });
+  };
+  const dropColumns = (keys: Set<string>, base: TableEditorValue = value) =>
+    onChange({
+      columns: base.columns.filter((c) => !keys.has(c.key)),
+      rows: base.rows.map((r) => ({ ...r, values: Object.fromEntries(Object.entries(r.values).filter(([k]) => !keys.has(k))) })),
+    });
   const removeColumn = (key: string) => {
     setConfirmKey(null);
-    onChange({
-      columns: columns.filter((c) => c.key !== key),
-      rows: rows.map((r) => ({ ...r, values: Object.fromEntries(Object.entries(r.values).filter(([k]) => k !== key)) })),
-    });
+    dropColumns(new Set([key]));
   };
   const requestRemoveColumn = (key: string) =>
     rows.some((r) => hasValue(r.values[key])) ? setConfirmKey(key) : removeColumn(key);
+
+  // Closing the dialog discards columns that never got a name.
+  const closeDialog = () => {
+    setConfirmKey(null);
+    setDialogOpen(false);
+    const blank = new Set(columns.filter((c) => !c.label.trim()).map((c) => c.key));
+    if (blank.size > 0) dropColumns(blank);
+  };
 
   const patchRow = (i: number, patch: Partial<TableRowValue>) =>
     onChange({ ...value, rows: rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
@@ -60,65 +140,55 @@ export function TableEditor({
 
   return (
     <div className="space-y-2">
-      {confirmCol && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm">
-          <span>
-            Removing “{confirmCol.label}”: {confirmCount} {confirmCount === 1 ? "value" : "values"} will be lost.
-          </span>
-          <Button type="button" size="sm" variant="destructive" onClick={() => removeColumn(confirmCol.key)}>
-            Remove anyway
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => setConfirmKey(null)}>
-            Cancel
-          </Button>
-        </div>
-      )}
-
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-max border-separate border-spacing-1 text-sm">
+      <div className="overflow-x-auto rounded-lg border border-zinc-200">
+        <table className="w-full min-w-max border-collapse text-sm">
           <thead>
-            <tr className="text-left text-xs text-zinc-500">
-              <th className="w-8 font-normal">#</th>
-              {columns.map((c, i) => (
-                <th key={c.key} className="font-normal">
-                  <div className="flex items-center gap-1">
-                    <Input aria-label={`Column ${i + 1} name`} value={c.label} className="h-8 w-28" onChange={(e) => patchColumn(c.key, { label: e.target.value })} />
-                    <Input aria-label={`Column ${i + 1} unit`} placeholder="unit" value={c.unit ?? ""} className="h-8 w-14" onChange={(e) => patchColumn(c.key, { unit: e.target.value || undefined })} />
-                    <Button type="button" variant="ghost" size="icon" className="size-7" aria-label={`Remove column ${c.label}`} onClick={() => requestRemoveColumn(c.key)}>
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
+            <tr>
+              <th className={cn(th, "w-10 text-center font-normal text-zinc-500")}>#</th>
+              {columns.map((c) => (
+                <th key={c.key} className={th}>
+                  {c.label}
+                  {c.unit && <span className="font-normal text-zinc-500"> ({c.unit})</span>}
                 </th>
               ))}
-              <th className="font-normal">Qty</th>
-              {canEditPrinted && <th className="font-normal">Printed</th>}
-              <th />
+              <th className={cn(th, "w-24")}>Qty</th>
+              {canEditPrinted && <th className={cn(th, "w-24")}>Printed</th>}
+              <th className={cn(th, "w-10")}>
+                <span className="sr-only">Remove row</span>
+              </th>
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={columns.length + 3 + (canEditPrinted ? 1 : 0)} className="border border-zinc-200 px-3 py-4 text-center text-zinc-500">
+                  No rows yet. Add one for each size.
+                </td>
+              </tr>
+            )}
             {rows.map((r, i) => (
-              <tr key={r.id ?? i}>
-                <td className="text-zinc-500">{i + 1}</td>
+              <tr key={r.id ?? i} className="bg-card">
+                <td className={cn(td, "bg-zinc-50 text-center text-xs text-zinc-500")}>{i + 1}</td>
                 {columns.map((c) => (
-                  <td key={c.key}>
+                  <td key={c.key} className={td}>
                     <Input
                       aria-label={`${c.label}, row ${i + 1}`}
-                      className="h-8 w-28"
+                      className={cn(cellInput, "min-w-28")}
                       value={r.values[c.key] ?? ""}
                       onChange={(e) => patchRow(i, { values: { ...r.values, [c.key]: e.target.value } })}
                     />
                   </td>
                 ))}
-                <td>
-                  <NumberCell label={`Quantity, row ${i + 1}`} className="h-8 w-20" value={r.qty} min={1} max={999} onCommit={(qty) => patchRow(i, { qty, printedCount: Math.min(r.printedCount, qty) })} />
+                <td className={td}>
+                  <NumberCell label={`Quantity, row ${i + 1}`} className={cellInput} value={r.qty} min={1} max={999} onCommit={(qty) => patchRow(i, { qty, printedCount: Math.min(r.printedCount, qty) })} />
                 </td>
                 {canEditPrinted && (
-                  <td>
-                    <NumberCell label={`Printed, row ${i + 1}`} className="h-8 w-20" value={r.printedCount} min={0} max={r.qty} onCommit={(printedCount) => patchRow(i, { printedCount })} />
+                  <td className={td}>
+                    <NumberCell label={`Printed, row ${i + 1}`} className={cellInput} value={r.printedCount} min={0} max={r.qty} onCommit={(printedCount) => patchRow(i, { printedCount })} />
                   </td>
                 )}
-                <td>
-                  <Button type="button" variant="ghost" size="icon" className="size-7" aria-label={`Remove row ${i + 1}`} onClick={() => onChange({ ...value, rows: rows.filter((_, j) => j !== i) })}>
+                <td className={cn(td, "text-center")}>
+                  <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Remove row ${i + 1}`} onClick={() => onChange({ ...value, rows: rows.filter((_, j) => j !== i) })}>
                     <Trash2 className="size-4" />
                   </Button>
                 </td>
@@ -129,9 +199,6 @@ export function TableEditor({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={columns.length >= MAX_COLUMNS} onClick={addColumn}>
-          <Plus className="size-4" /> Add column
-        </Button>
         <Button
           type="button"
           variant="outline"
@@ -141,10 +208,56 @@ export function TableEditor({
         >
           <Plus className="size-4" /> Add row
         </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
+          <Columns3 className="size-4" /> Edit columns
+        </Button>
         <span className="ml-auto text-sm font-medium">
           Total: {total} {total === 1 ? "piece" : "pieces"}
         </span>
       </div>
+
+      <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : closeDialog())}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit columns</DialogTitle>
+            <DialogDescription>Add the measurements you want for each size, like length or width. The unit is optional. Drag the handle to reorder.</DialogDescription>
+          </DialogHeader>
+
+          {confirmCol && (
+            <div role="alert" className="flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm">
+              <span>
+                Removing “{confirmCol.label}”: {confirmCount} {confirmCount === 1 ? "value" : "values"} will be lost.
+              </span>
+              <Button type="button" size="sm" variant="destructive" onClick={() => removeColumn(confirmCol.key)}>
+                Remove anyway
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setConfirmKey(null)}>
+                Cancel
+              </Button>
+            </div>
+          )}
+
+          {columns.length === 0 && <p className="text-sm text-zinc-500">No columns yet. Add one to start.</p>}
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={columns.map((c) => c.key)} strategy={verticalListSortingStrategy}>
+              <ul className="space-y-2">
+                {columns.map((c, i) => (
+                  <SortableColumn key={c.key} column={c} index={i} onPatch={(patch) => patchColumn(c.key, patch)} onRemove={() => requestRemoveColumn(c.key)} />
+                ))}
+              </ul>
+            </SortableContext>
+          </DndContext>
+
+          <DialogFooter className="items-center sm:justify-between">
+            <Button type="button" variant="outline" size="sm" disabled={columns.length >= MAX_COLUMNS} onClick={addColumn}>
+              <Plus className="size-4" /> Add column
+            </Button>
+            <Button type="button" onClick={closeDialog}>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

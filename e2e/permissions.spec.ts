@@ -26,9 +26,11 @@ test("dad starts with an empty board and adds a print with a size table and a ph
   await page.getByRole("button", { name: "New print" }).click();
   await page.getByLabel("Title").fill("Hanger set");
   await page.getByRole("button", { name: /Need multiple sizes/ }).click();
+  await page.getByRole("button", { name: "Edit columns" }).click();
   await page.getByRole("button", { name: "Add column" }).click();
   await page.getByLabel("Column 1 name").fill("Length");
   await page.getByLabel("Column 1 unit").fill("mm");
+  await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Add row" }).click();
   await page.getByRole("button", { name: "Add row" }).click();
   await page.getByLabel("Length, row 1").fill("40");

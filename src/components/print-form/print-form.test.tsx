@@ -157,7 +157,10 @@ describe("table mode", () => {
     const { onSubmit, user } = setup();
     await user.type(screen.getByLabelText("Title"), "Shelf");
     await user.click(screen.getByRole("button", { name: /multiple sizes/i }));
+    await user.click(screen.getByRole("button", { name: /edit columns/i }));
     await user.click(screen.getByRole("button", { name: /add column/i }));
+    await user.type(screen.getByLabelText("Column 1 name"), "Length");
+    await user.click(screen.getByRole("button", { name: "Done" }));
     await user.click(screen.getByRole("button", { name: /add row/i }));
     await user.click(screen.getByRole("button", { name: /remove table/i }));
     await user.click(within(screen.getByRole("alert")).getByRole("button", { name: /remove table/i }));
@@ -172,7 +175,10 @@ describe("table mode", () => {
     const { onSubmit, user } = setup();
     await user.type(screen.getByLabelText("Title"), "Shelf");
     await user.click(screen.getByRole("button", { name: /multiple sizes/i }));
+    await user.click(screen.getByRole("button", { name: /edit columns/i }));
     await user.click(screen.getByRole("button", { name: /add column/i }));
+    await user.type(screen.getByLabelText("Column 1 name"), "Length");
+    await user.click(screen.getByRole("button", { name: "Done" }));
     await user.click(screen.getByRole("button", { name: /add row/i }));
     await user.click(screen.getByRole("button", { name: /create print/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));

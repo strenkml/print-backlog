@@ -18,6 +18,8 @@ function Harness({ initial, canEditPrinted = false }: { initial: TableEditorValu
 }
 const state = () => JSON.parse(screen.getByTestId("state").textContent!) as TableEditorValue;
 
+const openColumns = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: /edit columns/i }));
+
 const withCols: TableEditorValue = {
   columns: [
     { key: "length", label: "Length", unit: "mm" },
@@ -55,18 +57,54 @@ describe("TableEditor", () => {
     expect(screen.getByText("Total: 2 pieces")).toBeInTheDocument();
   });
 
-  it("adds a column with a unique key and an empty value in each row's map", async () => {
+  it("keeps the table clean: column names show as headers, editing happens in a dialog", async () => {
     const user = userEvent.setup();
     render(<Harness initial={withCols} />);
+    expect(screen.getByText("Length", { selector: "th" })).toHaveTextContent("Length (mm)");
+    expect(screen.queryByLabelText("Column 1 name")).toBeNull();
+    await openColumns(user);
+    expect(screen.getByLabelText("Column 1 name")).toHaveValue("Length");
+  });
+
+  it("adds a column with a unique key, a placeholder instead of a name, and an optional unit", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={withCols} />);
+    await openColumns(user);
     await user.click(screen.getByRole("button", { name: /add column/i }));
+    const name = screen.getByLabelText("Column 3 name");
+    expect(name).toHaveValue("");
+    expect(name).toHaveAttribute("placeholder", expect.stringMatching(/length/i));
+    await user.type(name, "Depth");
     const keys = state().columns.map((c) => c.key);
     expect(keys).toHaveLength(3);
     expect(new Set(keys).size).toBe(3);
+    expect(state().columns[2]).toMatchObject({ label: "Depth" });
+    expect(state().columns[2].unit).toBeUndefined();
+  });
+
+  it("drops columns that were never named when the dialog is closed", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={withCols} />);
+    await openColumns(user);
+    await user.click(screen.getByRole("button", { name: /add column/i }));
+    expect(state().columns).toHaveLength(3);
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(state().columns).toHaveLength(2);
+  });
+
+  it("has a drag handle for each column in the dialog and no arrow buttons", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={withCols} />);
+    await openColumns(user);
+    expect(screen.getByRole("button", { name: "Reorder Length" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reorder Width" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /move length/i })).toBeNull();
   });
 
   it("renames a column without changing its key", async () => {
     const user = userEvent.setup();
     render(<Harness initial={withCols} />);
+    await openColumns(user);
     const label = screen.getByLabelText("Column 1 name");
     await user.clear(label);
     await user.type(label, "Height");
@@ -76,6 +114,7 @@ describe("TableEditor", () => {
   it("asks before removing a column that has values, and keeps it on cancel", async () => {
     const user = userEvent.setup();
     render(<Harness initial={withCols} />);
+    await openColumns(user);
     await user.click(screen.getByRole("button", { name: "Remove column Width" }));
     expect(screen.getByText(/2 values will be lost/i)).toBeInTheDocument();
     expect(state().columns).toHaveLength(2);
@@ -98,6 +137,7 @@ describe("TableEditor", () => {
         }}
       />,
     );
+    await openColumns(user);
     await user.click(screen.getByRole("button", { name: "Remove column A" }));
     expect(state().columns).toHaveLength(0);
   });
