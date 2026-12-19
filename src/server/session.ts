@@ -15,9 +15,13 @@ export async function getActor(): Promise<Actor | null> {
   return actorFromHeaders(await headers());
 }
 
-/** For pages and actions: redirects to /login when there is no valid session. */
-export async function requireActor(): Promise<Actor> {
+/**
+ * For pages and actions: redirects to /login when there is no valid session, and to /setup while
+ * the person is still on a temporary password. Only the setup page passes `allowTemporaryPassword`.
+ */
+export async function requireActor(opts: { allowTemporaryPassword?: boolean } = {}): Promise<Actor> {
   const actor = await getActor();
   if (!actor) redirect("/login");
+  if (actor.mustChangePassword && !opts.allowTemporaryPassword) redirect("/setup");
   return actor;
 }

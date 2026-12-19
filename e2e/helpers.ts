@@ -35,6 +35,15 @@ export async function contextFor(browser: Browser, who: { username: string; pass
   await page.getByLabel("Username").fill(who.username);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  // Members created by an admin start on a temporary password and must pick their own first.
+  const setup = page.getByLabel("Temporary password");
+  if (await setup.or(page.getByRole("link", { name: "Board" })).first().waitFor().then(() => setup.isVisible())) {
+    await setup.fill(who.password);
+    await page.getByLabel("New password", { exact: true }).fill(`${who.password}-own`);
+    await page.getByLabel("New password again").fill(`${who.password}-own`);
+    await page.getByRole("button", { name: "Save password" }).click();
+    await page.getByRole("button", { name: "Continue to the board" }).click();
+  }
   await expect(page.getByRole("link", { name: "Board" })).toBeVisible();
   await ctx.storageState({ path: file });
   await page.close();
@@ -46,7 +55,7 @@ export async function createMember(admin: Page, who: Account) {
   await admin.goto("/admin/users");
   await admin.getByLabel("Username", { exact: true }).fill(who.username);
   await admin.getByLabel("Display name").fill(who.name);
-  await admin.getByLabel("Password", { exact: true }).fill(who.password);
+  await admin.getByLabel("Temporary password", { exact: true }).fill(who.password);
   await admin.getByRole("button", { name: "Create user" }).click();
   await expect(admin.getByText(`@${who.username}`)).toBeVisible();
 }

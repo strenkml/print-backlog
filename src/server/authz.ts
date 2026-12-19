@@ -16,6 +16,8 @@ export type Actor = {
   name?: string;
   role: "admin" | "member";
   permissions: Permissions;
+  /** Signed in with a password an admin chose; must set their own before using the app. */
+  mustChangePassword?: boolean;
 };
 
 export type Action = "create" | "edit" | "delete" | "move" | "comment" | "view" | "admin";

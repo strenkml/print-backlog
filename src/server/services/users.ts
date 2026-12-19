@@ -41,6 +41,7 @@ export async function loadActor(userId: string): Promise<Actor | null> {
     name: row.u.name,
     role: row.u.role === "admin" ? "admin" : "member",
     permissions: perms as Permissions,
+    mustChangePassword: row.u.mustChangePassword,
   };
 }
 
@@ -50,6 +51,8 @@ export type CreateUserInput = {
   name: string;
   role: "admin" | "member";
   permissions?: Partial<Permissions>;
+  /** The password is temporary: the person must replace it at first sign-in. */
+  mustChangePassword?: boolean;
 };
 
 export async function createUser(actor: Actor, input: CreateUserInput): Promise<{ id: string }> {
@@ -77,6 +80,7 @@ export async function createUser(actor: Actor, input: CreateUserInput): Promise<
       username: lower,
       displayUsername: parsed.data,
       role: input.role,
+      mustChangePassword: input.mustChangePassword ?? false,
     });
     await tx.insert(account).values({
       id: crypto.randomUUID(),
@@ -117,8 +121,15 @@ export async function resetPassword(actor: Actor, userId: string, newPassword: s
       .update(account)
       .set({ password: hash, updatedAt: new Date() })
       .where(and(eq(account.userId, userId), eq(account.providerId, "credential")));
+    // A password an admin picked for someone else is temporary. Resetting your own is not.
+    await tx.update(user).set({ mustChangePassword: userId !== actor.id }).where(eq(user.id, userId));
     await tx.delete(session).where(eq(session.userId, userId));
   });
+}
+
+/** Called once the person has replaced their temporary password. */
+export async function clearMustChangePassword(userId: string): Promise<void> {
+  await db.update(user).set({ mustChangePassword: false }).where(eq(user.id, userId));
 }
 
 export async function deleteUser(actor: Actor, userId: string): Promise<void> {
@@ -142,6 +153,8 @@ export type UserRow = {
   name: string;
   role: "admin" | "member";
   banned: boolean;
+  /** Still on the admin-chosen temporary credential. */
+  pendingSetup: boolean;
   permissions: Permissions;
   printCount: number;
 };
@@ -155,6 +168,7 @@ export async function listUsers(actor: Actor): Promise<UserRow[]> {
       name: user.name,
       role: user.role,
       banned: user.banned,
+      mustChangePassword: user.mustChangePassword,
       p: userPermissions,
       printCount: sql<number>`(select count(*) from prints where prints.requester_id = ${user.id} and prints.deleted_at is null)::int`,
     })
@@ -170,6 +184,7 @@ export async function listUsers(actor: Actor): Promise<UserRow[]> {
       name: r.name,
       role: r.role === "admin" ? "admin" : "member",
       banned: Boolean(r.banned),
+      pendingSetup: r.mustChangePassword,
       permissions: perms as Permissions,
       printCount: r.printCount,
     };

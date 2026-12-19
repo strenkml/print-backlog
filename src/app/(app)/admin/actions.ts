@@ -29,7 +29,7 @@ async function run<T>(fn: (actor: Actor) => Promise<T>): Promise<ActionResult<T>
 }
 
 export async function createUserAction(input: { username: string; name: string; password: string; role: "admin" | "member" }) {
-  return run((a) => createUser(a, input));
+  return run((a) => createUser(a, { ...input, mustChangePassword: true }));
 }
 export async function updatePermissionsAction(userId: string, p: Partial<Permissions>) {
   return run((a) => updatePermissions(a, userId, p));

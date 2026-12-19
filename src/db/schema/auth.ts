@@ -21,6 +21,8 @@ export const user = pgTable("user", {
   banExpires: timestamp("ban_expires"),
   // two-factor plugin
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  // set when an admin chose the password; the person must replace it on next sign-in
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
   // app fields
   ntfyTopic: text("ntfy_topic"),
   notifyPrefs: jsonb("notify_prefs").$type<NotifyPrefs>().notNull().default({}),

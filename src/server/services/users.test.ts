@@ -11,6 +11,7 @@ import {
   listUsers,
   loadActor,
   resetPassword,
+  clearMustChangePassword,
   setUserBanned,
   setUserRole,
   updatePermissions,
@@ -65,6 +66,15 @@ describe("createUser", () => {
     const [perm] = await db.select().from(userPermissions).where(eq(userPermissions.userId, id));
     expect(perm.canMove).toBe(true);
     expect(perm.canViewAll).toBe(false);
+  });
+
+  it("flags the password as temporary only when asked", async () => {
+    const plain = await newDad(admin);
+    const temp = await newDad(admin, { username: "mom", mustChangePassword: true });
+    expect((await loadActor(plain.id))?.mustChangePassword).toBe(false);
+    expect((await loadActor(temp.id))?.mustChangePassword).toBe(true);
+    await clearMustChangePassword(temp.id);
+    expect((await loadActor(temp.id))?.mustChangePassword).toBe(false);
   });
 
   it("lets the new user sign in with username and password", async () => {
@@ -148,6 +158,13 @@ describe("resetPassword", () => {
     ).rejects.toThrow();
     const res = await auth.api.signInUsername({ body: { username: "dad", password: "another long password" } });
     expect(res?.token).toBeTruthy();
+  });
+  it("makes the new password temporary for someone else, not for yourself", async () => {
+    const { id } = await newDad(admin);
+    await resetPassword(admin, id, "another long password");
+    expect((await loadActor(id))?.mustChangePassword).toBe(true);
+    await resetPassword(admin, admin.id, "my own long password");
+    expect((await loadActor(admin.id))?.mustChangePassword).toBe(false);
   });
   it("rejects short passwords and non-admins", async () => {
     const { id } = await newDad(admin);

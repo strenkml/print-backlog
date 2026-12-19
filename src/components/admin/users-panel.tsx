@@ -36,6 +36,7 @@ function UserCard({ u, isSelf }: { u: UserRow; isSelf: boolean }) {
         <span className="font-medium">{u.name}</span>
         <span className="text-sm text-zinc-500">@{u.username}</span>
         <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs">{isAdmin ? "Admin" : "Member"}</span>
+        {u.pendingSetup && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">Temporary password</span>}
         {u.banned && <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-800">Disabled</span>}
         <span className="text-xs text-zinc-500">{u.printCount} {u.printCount === 1 ? "print" : "prints"}</span>
         {!isSelf && (
@@ -71,20 +72,20 @@ function UserCard({ u, isSelf }: { u: UserRow; isSelf: boolean }) {
         className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => resetPasswordAction(u.id, newPassword), { ok: "Password changed. They were signed out.", after: () => setNewPassword("") });
+          run(() => resetPasswordAction(u.id, newPassword), { ok: isSelf ? "Password changed. You were signed out." : "Temporary password set. They were signed out and must choose their own at next sign-in.", after: () => setNewPassword("") });
         }}
       >
         <Input
-          aria-label={`New password for ${u.username}`}
+          aria-label={`${isSelf ? "New" : "Temporary"} password for ${u.username}`}
           type="password"
           autoComplete="new-password"
-          placeholder="New password (12+ characters)"
+          placeholder={isSelf ? "New password (12+ characters)" : "Temporary password (12+ characters)"}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           className="max-w-xs"
         />
         <Button size="sm" type="submit" variant="outline" disabled={pending || newPassword.length === 0}>
-          Reset password
+          {isSelf ? "Change password" : "Set temporary password"}
         </Button>
         {!isSelf && !confirmDelete && (
           <Button size="sm" type="button" variant="ghost" className="ml-auto text-red-700" onClick={() => setConfirmDelete(true)}>
@@ -120,16 +121,19 @@ export function UsersPanel({ users, currentUserId }: { users: UserRow[]; current
         onSubmit={(e) => {
           e.preventDefault();
           run(() => createUserAction(form), {
-            ok: "User created",
+            ok: "User created. Share the temporary password with them.",
             after: () => setForm({ username: "", name: "", password: "", role: "member" }),
           });
         }}
       >
-        <h2 className="text-sm font-semibold sm:col-span-5">Add a user</h2>
+        <div className="sm:col-span-5">
+          <h2 className="text-sm font-semibold">Add a user</h2>
+          <p className="text-xs text-zinc-500">You choose a temporary password and share it with them. At first sign-in they pick their own, then get the chance to add a passkey or two-factor sign-in.</p>
+        </div>
         <Input aria-label="Username" placeholder="Username" autoComplete="off" value={form.username} onChange={set("username")} />
         <Input aria-label="Display name" placeholder="Display name" autoComplete="off" value={form.name} onChange={set("name")} />
-        <Input aria-label="Password" type="password" placeholder="Password (12+ characters)" autoComplete="new-password" value={form.password} onChange={set("password")} />
-        <select aria-label="Role" className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm" value={form.role} onChange={set("role")}>
+        <Input aria-label="Temporary password" type="password" placeholder="Temporary password (12+ characters)" autoComplete="new-password" value={form.password} onChange={set("password")} />
+        <select aria-label="Role" className="h-9 rounded-lg border border-input bg-transparent px-2 text-sm" value={form.role} onChange={set("role")}>
           <option value="member">Member</option>
           <option value="admin">Admin</option>
         </select>
