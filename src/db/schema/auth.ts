@@ -3,6 +3,9 @@ import { boolean, index, integer, jsonb, pgTable, text, timestamp } from "drizzl
 /** Per-user notification toggles, keyed by event type. Missing key = on. */
 export type NotifyPrefs = Partial<Record<string, boolean>>;
 
+/** Per-user ntfy priority (1 min to 5 max) by event type. Missing key = the app's standard priority. */
+export type NtfyPriorities = Partial<Record<string, 1 | 2 | 3 | 4 | 5>>;
+
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -26,6 +29,7 @@ export const user = pgTable("user", {
   // app fields
   ntfyTopic: text("ntfy_topic"),
   notifyPrefs: jsonb("notify_prefs").$type<NotifyPrefs>().notNull().default({}),
+  ntfyPriorities: jsonb("ntfy_priorities").$type<NtfyPriorities>().notNull().default({}),
 });
 
 export const session = pgTable(

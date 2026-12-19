@@ -50,6 +50,24 @@ export function AppSettingsForm({ settings }: { settings: AppSettingsDTO }) {
           </label>
         )}
       </div>
+      <details className="rounded-lg border border-zinc-200 bg-card px-4 py-3 text-sm">
+        <summary className="cursor-pointer select-none font-medium">Setting up ntfy</summary>
+        <div className="mt-3 space-y-2 text-zinc-700">
+          <p>
+            <strong>Quickest:</strong> enter <code className="rounded bg-zinc-100 px-1 py-0.5">https://ntfy.sh</code> and leave the token empty. Everyone then
+            follows the steps under Settings &gt; Notifications. Topics are long random names, which is what keeps them private on the public server.
+          </p>
+          <p>
+            <strong>Your own server:</strong> enter its address. If it needs a login, create an access token for the account that may publish
+            (<code className="rounded bg-zinc-100 px-1 py-0.5">ntfy token add USER</code>) and paste it above. Each person also needs read access to their topic in the ntfy app.
+          </p>
+          <p>
+            <strong>iPhone with your own server:</strong> add <code className="rounded bg-zinc-100 px-1 py-0.5">upstream-base-url: &quot;https://ntfy.sh&quot;</code> to the
+            server config, or iOS will not get messages promptly.
+          </p>
+          <p>The server address you save here is what people see in their setup steps. Each person can send themselves a test push from Settings.</p>
+        </div>
+      </details>
       <Button type="submit" disabled={pending}>Save settings</Button>
     </form>
   );

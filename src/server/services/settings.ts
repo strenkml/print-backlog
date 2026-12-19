@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { type NotifyPrefs, appSettings, user } from "@/db/schema";
+import { type NotifyPrefs, type NtfyPriorities, appSettings, user } from "@/db/schema";
 import { NOTIFY_EVENT_TYPES } from "@/lib/notify-events";
 import { type Actor, ForbiddenError, ValidationError, can } from "@/server/authz";
 import { type NtfyResult, pushNtfy } from "@/server/notify/ntfy";
@@ -38,11 +38,20 @@ export async function updateAppSettings(
   await db.insert(appSettings).values({ id: 1, ...set }).onConflictDoUpdate({ target: appSettings.id, set });
 }
 
-export type NotifySettingsDTO = { ntfyTopic: string | null; prefs: NotifyPrefs };
+/** The ntfy server people subscribe through, or null if none is set. Not secret; any signed-in user may read it. */
+export async function getNtfyServerUrl(): Promise<string | null> {
+  const [row] = await db.select({ url: appSettings.ntfyServerUrl }).from(appSettings);
+  return (row?.url || process.env.NTFY_SERVER_URL || "").trim().replace(/\/+$/, "") || null;
+}
+
+export type NotifySettingsDTO = { ntfyTopic: string | null; prefs: NotifyPrefs; priorities: NtfyPriorities };
 
 export async function getMyNotifySettings(actor: Actor): Promise<NotifySettingsDTO> {
-  const [row] = await db.select({ topic: user.ntfyTopic, prefs: user.notifyPrefs }).from(user).where(eq(user.id, actor.id));
-  return { ntfyTopic: row?.topic ?? null, prefs: row?.prefs ?? {} };
+  const [row] = await db
+    .select({ topic: user.ntfyTopic, prefs: user.notifyPrefs, priorities: user.ntfyPriorities })
+    .from(user)
+    .where(eq(user.id, actor.id));
+  return { ntfyTopic: row?.topic ?? null, prefs: row?.prefs ?? {}, priorities: row?.priorities ?? {} };
 }
 
 /** `print-backlog-{username}-{random}`: the random part makes the topic unguessable. */
@@ -55,7 +64,10 @@ export function generateNtfyTopic(username: string | null): string {
  * Turning push on gives the user a generated topic (an existing one is kept, so the phone stays
  * subscribed); turning it off clears it.
  */
-export async function updateMyNotifyPrefs(actor: Actor, input: { ntfyEnabled: boolean; prefs: NotifyPrefs }): Promise<void> {
+export async function updateMyNotifyPrefs(
+  actor: Actor,
+  input: { ntfyEnabled: boolean; prefs: NotifyPrefs; priorities?: NtfyPriorities },
+): Promise<void> {
   const prefs: NotifyPrefs = {};
   for (const type of NOTIFY_EVENT_TYPES) {
     const v = input.prefs[type];
@@ -63,7 +75,17 @@ export async function updateMyNotifyPrefs(actor: Actor, input: { ntfyEnabled: bo
   }
   const [row] = await db.select({ topic: user.ntfyTopic, username: user.username }).from(user).where(eq(user.id, actor.id));
   const topic = input.ntfyEnabled ? (row?.topic ?? generateNtfyTopic(row?.username ?? null)) : null;
-  await db.update(user).set({ ntfyTopic: topic, notifyPrefs: prefs }).where(eq(user.id, actor.id));
+  // Only known events with a whole number from 1 to 5 are kept. Omitted `priorities` leaves the stored choices alone.
+  const set: Partial<typeof user.$inferInsert> = { ntfyTopic: topic, notifyPrefs: prefs };
+  if (input.priorities) {
+    const priorities: NtfyPriorities = {};
+    for (const type of NOTIFY_EVENT_TYPES) {
+      const v = input.priorities[type];
+      if (v === 1 || v === 2 || v === 3 || v === 4 || v === 5) priorities[type] = v;
+    }
+    set.ntfyPriorities = priorities;
+  }
+  await db.update(user).set(set).where(eq(user.id, actor.id));
 }
 
 /** Sends a push to the caller's own topic so they can check it works. */

@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Tx } from "@/db";
 import { notifications, prints, user } from "@/db/schema";
 import type { PrintEventRow } from "@/server/services/events";
+import { ntfyPriorityFor } from "@/lib/notify-events";
 import { describeEvent } from "./describe";
 import { recipientsFor } from "./recipients";
 import type { Delivery, NotificationDTO } from "./types";
@@ -52,7 +53,11 @@ export async function fanout(
     .returning();
 
   const click = `${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "")}/prints/${print.id}`;
-  const urgent = event.type === "needs_info_set" || (event.type === "created" && print.priority === "urgent");
+  const overrideRows = await tx
+    .select({ id: user.id, overrides: user.ntfyPriorities })
+    .from(user)
+    .where(inArray(user.id, recipients));
+  const overridesById = new Map(overrideRows.map((r) => [r.id, r.overrides]));
   const deliveries = rows.map<Delivery>((r) => {
     const dto: NotificationDTO = {
       id: r.id,
@@ -68,7 +73,7 @@ export async function fanout(
     return {
       userId: r.recipientId,
       dto,
-      ntfy: { title: "Print Backlog", body: summary, click, priority: urgent ? 4 : 3, tags: TAGS[event.type] },
+      ntfy: { title: "Print Backlog", body: summary, click, priority: ntfyPriorityFor(event.type, print, overridesById.get(r.recipientId)), tags: TAGS[event.type] },
     };
   });
   return { notificationIds: rows.map((r) => r.id), deliveries };

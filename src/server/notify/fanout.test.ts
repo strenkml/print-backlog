@@ -47,6 +47,17 @@ describe("notification fan-out through the print service", () => {
     expect(String(mock.requests[0].body.click)).toContain(`/prints/${p.id}`);
   });
 
+  it("sends each person's own priority for an event, falling back to the standard", async () => {
+    const matt = await withTopic(await makeUser("admin"), "matt-topic");
+    await withTopic(await makeUser("admin"), "mom-topic");
+    const dad = await makeUser("member");
+    await db.update(user).set({ ntfyPriorities: { created: 1 } }).where(eq(user.id, matt.id));
+    await createPrint(dad, validInput({ title: "Hook", priority: "urgent" }));
+    await settleDeliveries();
+    const byTopic = Object.fromEntries(mock.requests.map((r) => [r.body.topic, r.body.priority]));
+    expect(byTopic).toEqual({ "matt-topic": 1, "mom-topic": 4 }); // mom keeps the urgent bump
+  });
+
   it("Matt moves it into Printing: Dad gets a row and a push; Matt is not notified of his own move", async () => {
     const matt = await withTopic(await makeUser("admin"), "matt-topic");
     const dad = await withTopic(await makeUser("member"), "dad-topic");

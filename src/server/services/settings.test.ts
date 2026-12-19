@@ -73,7 +73,7 @@ describe("my notify prefs", () => {
     const mine = await getMyNotifySettings(dad);
     expect(mine.ntfyTopic).toMatch(/^print-backlog-dadsmith-[0-9a-f]{16}$/);
     expect(mine.prefs).toEqual({ commented: false, moved: true });
-    expect(await getMyNotifySettings(sis)).toEqual({ ntfyTopic: null, prefs: {} });
+    expect(await getMyNotifySettings(sis)).toEqual({ ntfyTopic: null, prefs: {}, priorities: {} });
   });
 
   it("keeps the same topic when saved again while on", async () => {
@@ -84,11 +84,25 @@ describe("my notify prefs", () => {
     expect((await getMyNotifySettings(dad)).ntfyTopic).toBe(first);
   });
 
+  it("saves priority choices, drops bad ones, and keeps them when none are sent", async () => {
+    const dad = await makeUser("member");
+    await updateMyNotifyPrefs(dad, {
+      ntfyEnabled: true,
+      prefs: {},
+      priorities: { commented: 5, moved: 9, bogus: 2, deleted: 1 } as never,
+    });
+    expect((await getMyNotifySettings(dad)).priorities).toEqual({ commented: 5, deleted: 1 });
+    await updateMyNotifyPrefs(dad, { ntfyEnabled: true, prefs: {} });
+    expect((await getMyNotifySettings(dad)).priorities).toEqual({ commented: 5, deleted: 1 });
+    await updateMyNotifyPrefs(dad, { ntfyEnabled: true, prefs: {}, priorities: {} });
+    expect((await getMyNotifySettings(dad)).priorities).toEqual({});
+  });
+
   it("clears the topic when turned off and drops unknown event types", async () => {
     const dad = await makeUser("member");
     await updateMyNotifyPrefs(dad, { ntfyEnabled: true, prefs: {} });
     await updateMyNotifyPrefs(dad, { ntfyEnabled: false, prefs: { bogus: false, deleted: false } as never });
-    expect(await getMyNotifySettings(dad)).toEqual({ ntfyTopic: null, prefs: { deleted: false } });
+    expect(await getMyNotifySettings(dad)).toEqual({ ntfyTopic: null, prefs: { deleted: false }, priorities: {} });
   });
 });
 

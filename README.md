@@ -69,7 +69,7 @@ Each person can turn these on under **Settings**. Two-factor uses a code from an
 ### ntfy push
 
 1. Admin > Settings: set the ntfy server (`https://ntfy.sh`, or your own) and an access token if the server needs one.
-2. Each person opens **Settings**, turns on **Push notifications (ntfy)** and saves. The app makes a private topic named `print-backlog-{username}-{random}`; subscribe to it in the ntfy app, then press **Send test push**. Turning push off clears the topic.
+2. Each person opens **Settings**, turns on **Push notifications (ntfy)** and saves. The app makes a private topic named `print-backlog-{username}-{random}`; subscribe to it in the ntfy app, then press **Send test push**. Turning push off clears the topic. The Settings page also has step-by-step instructions for installing and subscribing in the ntfy app, using your server address.
 
 ## Unraid (or any host with an external database)
 
