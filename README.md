@@ -4,7 +4,7 @@ A small self-hosted board for tracking 3D prints. It replaces a shared Trello bo
 
 ## What it does
 
-- **Board:** drag cards between admin-editable columns (Backlog, Ready, Printing, Done by default). Search and filter by requester, material, printer, label, priority or needs-info.
+- **Board:** drag cards between admin-editable columns (Backlog, Ready, Printing, Done by default). New and reprinted prints land in the column marked "New prints start here" (Ready by default; change it under Admin > Columns). Search and filter by requester, material, printer, label, priority or needs-info.
 - **Print form:** title, link or Onshape location, material (PLA, PETG, TPU, ASA, ABS, other or no preference, each with a short description), color, quantity, priority, need-by date, labels, and photos or model files (STL, 3MF, STEP, OBJ, F3D).
 - **Checklist table:** for prints with several sizes, add your own columns (length, width, ...) and a quantity per row. Admins tick off how many of each row are printed, and the card shows progress.
 - **Permissions:** per user. For example, Dad can add, edit and delete his own prints but not move cards.

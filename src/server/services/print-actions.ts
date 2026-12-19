@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { appSettings, attachments, boardColumns, printLabels, printTableRows, prints } from "@/db/schema";
 import { ForbiddenError, NotFoundError, ValidationError, type Actor, can } from "@/server/authz";
 import { recordEvent, transact } from "./events";
-import { loadDetail, loadVisible, positionBefore, retryOnPositionConflict } from "./print-internals";
+import { loadDetail, loadVisible, positionBefore, retryOnPositionConflict, startColumn } from "./print-internals";
 import type { PrintDetail } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,15 +40,14 @@ export async function setPrintedCount(
   });
 }
 
-/** Reprint: new card in the first column with the same request. Requester stays the original requester. */
+/** Reprint: new card in the start column with the same request. Requester stays the original requester. */
 export async function duplicatePrint(actor: Actor, id: string): Promise<PrintDetail> {
   return retryOnPositionConflict(() =>
     transact(async (tx) => {
       const current = await loadVisible(tx, actor, id);
       if (!can(actor, "create")) throw new ForbiddenError();
       const src = await loadDetail(tx, current.id);
-      const [first] = await tx.select().from(boardColumns).orderBy(asc(boardColumns.position)).limit(1);
-      if (!first) throw new ValidationError("The board has no columns");
+      const first = await startColumn(tx);
       const position = await positionBefore(tx, first.id, null, null);
 
       const [copy] = await tx

@@ -60,15 +60,20 @@ export async function reorderColumns(actor: Actor, ids: string[]): Promise<void>
 export async function updateColumnFlags(
   actor: Actor,
   id: string,
-  flags: { isDone?: boolean; notifyRequester?: boolean },
+  flags: { isDone?: boolean; notifyRequester?: boolean; startsHere?: boolean },
 ): Promise<void> {
   requireAdmin(actor);
   await requireColumn(id);
-  const set: Partial<Pick<Column, "isDone" | "notifyRequester">> = {};
+  const set: Partial<Pick<Column, "isDone" | "notifyRequester" | "startsHere">> = {};
   if (flags.isDone !== undefined) set.isDone = flags.isDone;
   if (flags.notifyRequester !== undefined) set.notifyRequester = flags.notifyRequester;
+  if (flags.startsHere !== undefined) set.startsHere = flags.startsHere;
   if (Object.keys(set).length === 0) return;
-  await db.update(boardColumns).set(set).where(eq(boardColumns.id, id));
+  await db.transaction(async (tx) => {
+    // Only one column is where new prints start.
+    if (set.startsHere) await tx.update(boardColumns).set({ startsHere: false });
+    await tx.update(boardColumns).set(set).where(eq(boardColumns.id, id));
+  });
 }
 
 /** Blocked while any print (archived or soft-deleted included) still points at the column, and for the last column. */

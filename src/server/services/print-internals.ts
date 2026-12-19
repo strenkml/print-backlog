@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { generateKeyBetween } from "fractional-indexing";
 import { ZodError } from "zod";
 import { type Db, type Tx } from "@/db";
-import { labels, printLabels, printTableRows, prints, user } from "@/db/schema";
+import { boardColumns, labels, printLabels, printTableRows, prints, user } from "@/db/schema";
 import { type PrintInput, normalizePrintInput, printInputSchema } from "@/lib/schemas/print";
 import { type Actor, NotFoundError, ValidationError, visiblePrintsWhere } from "@/server/authz";
 import type { PrintSnapshot } from "@/server/history";
@@ -125,6 +125,17 @@ export async function assertLabelsExist(conn: Conn, ids: string[]) {
   if (ids.length === 0) return;
   const found = await conn.select({ id: labels.id }).from(labels).where(inArray(labels.id, ids));
   if (found.length !== new Set(ids).size) throw new ValidationError("Unknown label");
+}
+
+/** Where new and reprinted prints land: the column marked "starts here", else the first column. */
+export async function startColumn(conn: Conn) {
+  const [col] = await conn
+    .select()
+    .from(boardColumns)
+    .orderBy(desc(boardColumns.startsHere), asc(boardColumns.position))
+    .limit(1);
+  if (!col) throw new ValidationError("The board has no columns");
+  return col;
 }
 
 /** Position key for a card landing before `beforeId` (or at the end) in `columnId`, ignoring `excludeId`. */

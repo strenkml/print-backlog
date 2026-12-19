@@ -3,10 +3,10 @@ import type { Db } from "./index";
 import { appSettings, boardColumns } from "./schema";
 
 const DEFAULT_COLUMNS = [
-  { name: "Backlog", isDone: false, notifyRequester: false },
-  { name: "Ready", isDone: false, notifyRequester: false },
-  { name: "Printing", isDone: false, notifyRequester: true },
-  { name: "Done", isDone: true, notifyRequester: true },
+  { name: "Backlog", isDone: false, notifyRequester: false, startsHere: false },
+  { name: "Ready", isDone: false, notifyRequester: false, startsHere: true },
+  { name: "Printing", isDone: false, notifyRequester: true, startsHere: false },
+  { name: "Done", isDone: true, notifyRequester: true, startsHere: false },
 ];
 
 /** Seeds default columns (only if none exist) and the settings singleton. Idempotent. */

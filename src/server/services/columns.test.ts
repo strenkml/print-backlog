@@ -122,3 +122,30 @@ describe("deleteColumn", () => {
     expect((await listColumns()).map((c) => c.id)).not.toContain(cols[0].id);
   });
 });
+
+describe("where new prints start", () => {
+  it("the seeded board starts new prints in Ready", async () => {
+    await resetDb();
+    await (await import("@/db/seed")).seedBase(db);
+    const matt = await makeUser("admin");
+    const p = await createPrint(matt, validInput());
+    const ready = (await listColumns()).find((c) => c.name === "Ready")!;
+    expect(p.columnId).toBe(ready.id);
+  });
+
+  it("falls back to the first column when none is marked", async () => {
+    const dad = await makeUser("member");
+    expect((await createPrint(dad, validInput())).columnId).toBe(cols[0].id);
+  });
+
+  it("marking a column moves the flag off the others and applies to new prints", async () => {
+    const matt = await makeUser("admin");
+    const dad = await makeUser("member");
+    await updateColumnFlags(matt, cols[1].id, { startsHere: true });
+    await updateColumnFlags(matt, cols[2].id, { startsHere: true });
+    expect((await listColumns()).filter((c) => c.startsHere).map((c) => c.name)).toEqual(["Printing"]);
+    expect((await createPrint(dad, validInput())).columnId).toBe(cols[2].id);
+    await updateColumnFlags(matt, cols[2].id, { startsHere: false });
+    expect((await createPrint(dad, validInput())).columnId).toBe(cols[0].id);
+  });
+});

@@ -56,7 +56,7 @@ export async function renameColumnAction(id: string, name: string) {
 export async function reorderColumnsAction(ids: string[]) {
   return run((a) => reorderColumns(a, ids));
 }
-export async function updateColumnFlagsAction(id: string, flags: { isDone?: boolean; notifyRequester?: boolean }) {
+export async function updateColumnFlagsAction(id: string, flags: { isDone?: boolean; notifyRequester?: boolean; startsHere?: boolean }) {
   return run((a) => updateColumnFlags(a, id, flags));
 }
 export async function deleteColumnAction(id: string) {

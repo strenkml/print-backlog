@@ -58,14 +58,14 @@ test("admin drags the card to Printing; history, ntfy and mom's live bell follow
   const admin = await (await contextFor(browser, ADMIN)).newPage();
   await admin.setViewportSize({ width: 1600, height: 900 });
   await admin.goto("/");
-  await expect(column(admin, "Backlog").locator("article", { hasText: TITLE })).toBeVisible();
+  await expect(column(admin, "Ready").locator("article", { hasText: TITLE })).toBeVisible();
   await dragCard(admin, TITLE, "Printing");
   await expect(column(admin, "Printing").locator("article", { hasText: TITLE })).toBeVisible();
   await admin.reload();
   await expect(column(admin, "Printing").locator("article", { hasText: TITLE })).toBeVisible();
 
   await admin.goto(`/prints/${printId}`);
-  await expect(admin.getByText("Moved: Backlog → Printing")).toBeVisible();
+  await expect(admin.getByText("Moved: Ready → Printing")).toBeVisible();
 
   await expect
     .poll(async () => (await ntfyRequests()).some((r) => r.body.topic === momTopic && JSON.stringify(r.body).includes(TITLE)))
@@ -103,14 +103,14 @@ test("admin asks a question; mom's comment answers it and clears the flag", asyn
   await expect(mp.getByText(/answered the question/)).toBeVisible();
 });
 
-test("reprint puts a copy in Backlog", async ({ browser }) => {
+test("reprint puts a copy in Ready", async ({ browser }) => {
   const admin = await (await contextFor(browser, ADMIN)).newPage();
   await admin.setViewportSize({ width: 1600, height: 900 });
   await admin.goto(`/prints/${printId}`);
   await admin.getByRole("button", { name: "Reprint" }).click();
   await admin.waitForURL((u) => /\/prints\/[0-9a-f-]{36}$/.test(u.pathname) && !u.pathname.includes(printId));
   await admin.goto("/");
-  await expect(column(admin, "Backlog").locator("article", { hasText: TITLE })).toHaveCount(1);
+  await expect(column(admin, "Ready").locator("article", { hasText: TITLE })).toHaveCount(1);
   await expect(column(admin, "Printing").locator("article", { hasText: TITLE })).toHaveCount(1);
 });
 
@@ -118,7 +118,7 @@ test("a done print older than the archive window is swept to the archive and can
   const admin = await (await contextFor(browser, ADMIN)).newPage();
   await admin.setViewportSize({ width: 1600, height: 900 });
   await admin.goto("/");
-  await dragCard(admin, TITLE, "Done"); // grabs the first matching card (Backlog copy comes first)
+  await dragCard(admin, TITLE, "Done"); // grabs the first matching card (Ready copy comes first)
   await expect(column(admin, "Done").locator("article", { hasText: TITLE })).toBeVisible();
 
   // Pretend the print finished 20 days ago (the default window is 14 days).

@@ -27,8 +27,13 @@ export async function makeUser(
 }
 
 /** Seeds the default columns and returns them in board order. */
+/**
+ * The default columns with no "starts here" flag, so new prints fall back to the first column.
+ * Most tests rely on that; the start-column tests set the flag themselves.
+ */
 export async function makeBoard() {
   await seedBase(db);
+  await db.update(boardColumns).set({ startsHere: false });
   return db.select().from(boardColumns).orderBy(asc(boardColumns.position));
 }
 

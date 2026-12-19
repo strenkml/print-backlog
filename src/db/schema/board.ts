@@ -7,6 +7,8 @@ export const boardColumns = pgTable("board_columns", {
   position: integer("position").notNull(),
   isDone: boolean("is_done").notNull().default(false),
   notifyRequester: boolean("notify_requester").notNull().default(false),
+  // new and reprinted prints land here; at most one column has it (none = the first column)
+  startsHere: boolean("starts_here").notNull().default(false),
 });
 
 export const printers = pgTable("printers", {

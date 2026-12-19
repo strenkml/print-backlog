@@ -14,6 +14,7 @@ import {
   positionBefore,
   retryOnPositionConflict,
   snapshotOf,
+  startColumn,
 } from "./print-internals";
 import type { BoardCard, BoardColumn, BoardFilters, PrintDetail } from "./types";
 
@@ -118,8 +119,7 @@ export async function createPrint(actor: Actor, raw: PrintInput): Promise<PrintD
         if (!owner || owner.banned) throw new ValidationError("Pick an active user as the owner");
         requesterId = owner.id;
       }
-      const [first] = await tx.select().from(boardColumns).orderBy(asc(boardColumns.position)).limit(1);
-      if (!first) throw new ValidationError("The board has no columns");
+      const first = await startColumn(tx);
       await assertLabelsExist(tx, input.labelIds);
       const position = await positionBefore(tx, first.id, null, null);
 

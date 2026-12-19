@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRun } from "./use-run";
 
-type Col = { id: string; name: string; isDone: boolean; notifyRequester: boolean };
+type Col = { id: string; name: string; isDone: boolean; notifyRequester: boolean; startsHere: boolean };
 
 function ColumnRow({ col, index, all }: { col: Col; index: number; all: Col[] }) {
   const { run, pending } = useRun();
@@ -62,6 +62,10 @@ function ColumnRow({ col, index, all }: { col: Col; index: number; all: Col[] })
           <input type="checkbox" checked={col.notifyRequester} disabled={pending} onChange={(e) => run(() => updateColumnFlagsAction(col.id, { notifyRequester: e.target.checked }))} />
           Tell the requester when a print moves here
         </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={col.startsHere} disabled={pending} onChange={(e) => run(() => updateColumnFlagsAction(col.id, { startsHere: e.target.checked }))} />
+          New prints start here
+        </label>
       </div>
       {confirm && (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded border border-red-200 bg-red-50 p-2 text-sm">
@@ -85,7 +89,7 @@ export function ColumnsPanel({ columns }: { columns: Col[] }) {
     <div className="space-y-4">
       <ul className="space-y-2">
         {columns.map((c, i) => (
-          <ColumnRow key={`${c.id}:${c.name}:${c.isDone}:${c.notifyRequester}`} col={c} index={i} all={columns} />
+          <ColumnRow key={`${c.id}:${c.name}:${c.isDone}:${c.notifyRequester}:${c.startsHere}`} col={c} index={i} all={columns} />
         ))}
       </ul>
       <form
