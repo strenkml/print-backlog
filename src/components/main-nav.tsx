@@ -16,7 +16,7 @@ export function MainNav({ items }: { items: { href: string; label: string }[] })
           aria-current={isActive(n.href) ? "page" : undefined}
           className={cn(
             "rounded-md px-3 py-1.5 transition-colors",
-            isActive(n.href) ? "bg-primary/10 text-primary" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
+            isActive(n.href) ? "bg-primary/10 text-primary dark:bg-zinc-200" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
           )}
         >
           {n.label}

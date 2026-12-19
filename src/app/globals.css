@@ -86,20 +86,20 @@
 }
 
 .dark {
-  --background: oklch(0.17 0.01 220);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --background: oklch(0.17 0.012 250);
+  --foreground: oklch(0.97 0.005 250);
+  --card: oklch(0.225 0.014 250);
+  --card-foreground: oklch(0.97 0.005 250);
+  --popover: oklch(0.25 0.015 250);
+  --popover-foreground: oklch(0.97 0.005 250);
   --primary: oklch(0.72 0.18 48);
   --primary-foreground: oklch(0.2 0.02 40);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.29 0.016 250);
+  --secondary-foreground: oklch(0.97 0.005 250);
+  --muted: oklch(0.29 0.016 250);
+  --muted-foreground: oklch(0.72 0.02 250);
+  --accent: oklch(0.29 0.016 250);
+  --accent-foreground: oklch(0.97 0.005 250);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
@@ -140,28 +140,29 @@
  */
 .dark {
   color-scheme: dark;
-  --color-zinc-50: oklch(14.1% 0.012 220);
-  --color-zinc-100: oklch(21% 0.012 220);
-  --color-zinc-200: oklch(27.4% 0.012 220);
-  --color-zinc-300: oklch(37% 0.012 220);
-  --color-zinc-400: oklch(44.2% 0.012 220);
-  --color-zinc-500: oklch(70.5% 0.012 220);
-  --color-zinc-600: oklch(87.1% 0.012 220);
-  --color-zinc-700: oklch(92% 0.012 220);
-  --color-zinc-800: oklch(96.7% 0.012 220);
-  --color-zinc-900: oklch(98.5% 0.012 220);
+  --color-zinc-50: oklch(14.1% 0.014 250);
+  --color-zinc-100: oklch(21% 0.014 250);
+  --color-zinc-200: oklch(27.4% 0.014 250);
+  --color-zinc-300: oklch(37% 0.014 250);
+  --color-zinc-400: oklch(44.2% 0.014 250);
+  --color-zinc-500: oklch(70.5% 0.014 250);
+  --color-zinc-600: oklch(87.1% 0.014 250);
+  --color-zinc-700: oklch(92% 0.014 250);
+  --color-zinc-800: oklch(96.7% 0.014 250);
+  --color-zinc-900: oklch(98.5% 0.014 250);
   --color-red-50: oklch(25.8% 0.092 26.042);
   --color-red-100: oklch(39.6% 0.141 25.723);
   --color-red-200: oklch(44.4% 0.177 26.899);
   --color-red-700: oklch(80.8% 0.114 19.571);
   --color-red-800: oklch(88.5% 0.062 18.334);
-  --color-amber-50: oklch(27.9% 0.077 45.635);
-  --color-amber-100: oklch(41.4% 0.112 45.904);
-  --color-amber-300: oklch(55.5% 0.163 48.998);
-  --color-amber-400: oklch(55.5% 0.163 48.998);
-  --color-amber-900: oklch(96.2% 0.059 95.617);
-  --color-orange-100: oklch(40.8% 0.123 38.172);
-  --color-orange-800: oklch(90.1% 0.076 70.697);
+  /* Warm tints stay out of dark backgrounds (dark orange reads as brown): chips get a cool slate fill and a bright colored text/border instead. */
+  --color-amber-50: oklch(26% 0.02 250);
+  --color-amber-100: oklch(32% 0.025 250);
+  --color-amber-300: oklch(78% 0.15 85);
+  --color-amber-400: oklch(80% 0.16 85);
+  --color-amber-900: oklch(88% 0.12 90);
+  --color-orange-100: oklch(32% 0.025 250);
+  --color-orange-800: oklch(82% 0.14 60);
   --color-blue-700: oklch(80.9% 0.105 251.813);
 }
 
