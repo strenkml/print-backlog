@@ -30,7 +30,7 @@ export function MoveMenu({
         {columns
           .filter((c) => c.id !== currentColumnId)
           .map((c) => (
-            <DropdownMenuItem key={c.id} onSelect={() => onMove(c.id)}>
+            <DropdownMenuItem key={c.id} onClick={() => onMove(c.id)}>
               {c.name}
             </DropdownMenuItem>
           ))}

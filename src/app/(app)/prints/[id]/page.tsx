@@ -56,7 +56,7 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
         </Link>
         <div className="mt-1 flex flex-wrap items-baseline gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{print.title}</h1>
-          {column && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{column.name}</span>}
+          {column && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary dark:bg-zinc-200">{column.name}</span>}
           {print.archivedAt && <span className="rounded bg-zinc-200 px-2 py-0.5 text-xs">Archived</span>}
         </div>
       </div>
@@ -66,6 +66,9 @@ export default async function PrintPage({ params }: PageProps<"/prints/[id]">) {
         canEdit={can(actor, "edit", print)}
         canDelete={can(actor, "delete", print)}
         canDuplicate={can(actor, "create")}
+        canMove={can(actor, "move", print)}
+        columns={columns.map((c) => ({ id: c.id, name: c.name }))}
+        currentColumnId={print.columnId}
         isAdmin={admin}
         archived={!!print.archivedAt}
         needsInfo={print.needsInfo}

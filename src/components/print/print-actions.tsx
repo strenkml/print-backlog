@@ -1,12 +1,13 @@
 "use client";
 
-import { Archive, ArchiveRestore, Copy, HelpCircle, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRightLeft, Copy, HelpCircle, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { archiveAction, deleteAction, duplicateAction, needsInfoAction } from "@/app/(app)/actions";
+import { archiveAction, deleteAction, duplicateAction, moveAction, needsInfoAction } from "@/app/(app)/actions";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 
 export function PrintActions({
@@ -14,6 +15,9 @@ export function PrintActions({
   canEdit,
   canDelete,
   canDuplicate,
+  canMove,
+  columns,
+  currentColumnId,
   isAdmin,
   archived,
   needsInfo,
@@ -22,6 +26,9 @@ export function PrintActions({
   canEdit: boolean;
   canDelete: boolean;
   canDuplicate: boolean;
+  canMove: boolean;
+  columns: { id: string; name: string }[];
+  currentColumnId: string;
   isAdmin: boolean;
   archived: boolean;
   needsInfo: boolean;
@@ -47,6 +54,28 @@ export function PrintActions({
             <Pencil className="size-4" /> Edit
           </Button>
         )}
+        {canMove && !archived && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" size="sm" disabled={pending} />}>
+              <ArrowRightLeft className="size-4" /> Move to…
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {columns
+                .filter((c) => c.id !== currentColumnId)
+                .map((c) => (
+                  <DropdownMenuItem
+                    key={c.id}
+                    onClick={() => run(() => moveAction(printId, c.id, null), () => {
+                      toast.success(`Moved to ${c.name}`);
+                      router.refresh();
+                    })}
+                  >
+                    {c.name}
+                  </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         {canDuplicate && (
           <Button
             variant="outline"
@@ -59,7 +88,7 @@ export function PrintActions({
                     toast.error(res.error);
                     return;
                   }
-                toast.success("Added a copy to the first column");
+                toast.success("Added a copy to the board");
                 router.push(`/prints/${res.data.id}`);
               })
             }

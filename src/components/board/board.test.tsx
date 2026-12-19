@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BoardCard } from "@/server/services/types";
 import { PrintCard } from "./card";
 
@@ -145,5 +146,15 @@ describe("PrintCard", () => {
     expect(screen.getByLabelText(/drag/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /move to/i })).toBeInTheDocument();
     void within;
+  });
+
+  it("moves the card to the column picked in the Move-to menu", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    render_({}, { canMove: true, onMove });
+    await user.click(screen.getByRole("button", { name: /move to/i }));
+    await user.click(await screen.findByRole("menuitem", { name: "Ready" }));
+    expect(screen.queryByRole("menuitem", { name: "Backlog" })).toBeNull(); // current column is left out
+    expect(onMove).toHaveBeenCalledWith("c2");
   });
 });
