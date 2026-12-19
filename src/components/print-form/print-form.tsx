@@ -204,7 +204,7 @@ export function PrintForm({
             )}
             <TableEditor
               value={{ columns: tableColumns, rows: tableRows }}
-              canEditPrinted={isAdmin && mode === "edit"}
+              canEditPrinted={isAdmin && mode === "edit" && !isDraft}
               onChange={({ columns, rows }) => {
                 setValue("tableColumns", columns, { shouldDirty: true });
                 setValue("tableRows", rows, { shouldDirty: true });
