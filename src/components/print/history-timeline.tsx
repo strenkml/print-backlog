@@ -1,5 +1,5 @@
 import { describeDiffEntry, type DiffContext } from "@/lib/diff-format";
-import { formatDateTime } from "@/lib/format";
+import { LocalTime } from "@/components/local-time";
 import type { HistoryItemDTO } from "@/server/services/comments";
 
 export function HistoryTimeline({ items, ctx }: { items: HistoryItemDTO[]; ctx: DiffContext }) {
@@ -17,9 +17,7 @@ export function HistoryTimeline({ items, ctx }: { items: HistoryItemDTO[]; ctx: 
               ))}
             </ul>
           )}
-          <time dateTime={it.createdAt} className="text-xs text-zinc-400">
-            {formatDateTime(it.createdAt)}
-          </time>
+          <LocalTime iso={it.createdAt} className="text-xs text-zinc-400" />
         </li>
       ))}
     </ol>

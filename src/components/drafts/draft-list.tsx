@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { deleteAction, publishAction } from "@/app/(app)/actions";
+import { LocalTime } from "@/components/local-time";
 import { Button } from "@/components/ui/button";
 
 type Item = { id: string; title: string; requesterName: string; updatedAt: string };
@@ -41,9 +42,7 @@ export function DraftList({ items, showOwner }: { items: Item[]; showOwner: bool
             </Link>
             <p className="text-xs text-zinc-500">
               Edited{" "}
-              <time dateTime={d.updatedAt} suppressHydrationWarning>
-                {new Date(d.updatedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
-              </time>
+              <LocalTime iso={d.updatedAt} format="datetime-long" />
               {showOwner ? ` · for ${d.requesterName}` : ""}
             </p>
           </div>

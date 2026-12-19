@@ -7,12 +7,11 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { archiveAction } from "@/app/(app)/actions";
 import { Button } from "@/components/ui/button";
+import { LocalTime } from "@/components/local-time";
 import { materialLabel } from "@/lib/materials";
 import type { BoardCard } from "@/server/services/types";
 
 export type ArchiveItem = { card: BoardCard; columnName: string };
-
-const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 function RestoreButton({ card }: { card: BoardCard }) {
   const router = useRouter();
@@ -68,7 +67,7 @@ export function ArchiveList({ items, showRequester, canRestore }: { items: Archi
               {showRequester && <td className="px-3 py-2">{card.requesterName}</td>}
               <td className="px-3 py-2">{materialLabel(card.material, card.materialOther)}</td>
               <td className="px-3 py-2">{card.rowQty > 0 ? card.rowQty : card.quantity}</td>
-              <td className="px-3 py-2 text-zinc-600">{card.archivedAt ? day(card.archivedAt) : ""}</td>
+              <td className="px-3 py-2 text-zinc-600">{card.archivedAt ? <LocalTime iso={card.archivedAt} format="date" /> : ""}</td>
               {canRestore && (
                 <td className="px-3 py-2 text-right">
                   <RestoreButton card={card} />

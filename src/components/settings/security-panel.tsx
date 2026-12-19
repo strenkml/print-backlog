@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LocalTime } from "@/components/local-time";
 import { authClient } from "@/lib/auth-client";
 
 function secretFromUri(uri: string): string {
@@ -143,7 +144,7 @@ export function PasskeysPanel() {
             <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2">
               <span>
                 {p.name || "Passkey"}
-                {p.createdAt && <span className="ml-2 text-xs text-zinc-500">added {new Date(p.createdAt).toLocaleDateString()}</span>}
+                {p.createdAt && <span className="ml-2 text-xs text-zinc-500">added <LocalTime iso={p.createdAt} format="date" /></span>}
               </span>
               <Button type="button" variant="ghost" size="sm" aria-label={`Remove passkey ${p.name || ""}`.trim()} onClick={() => remove(p.id)}>
                 Remove

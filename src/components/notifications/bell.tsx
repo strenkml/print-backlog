@@ -4,7 +4,7 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { markReadAction } from "@/app/(app)/actions";
-import { formatDateTime } from "@/lib/format";
+import { LocalTime } from "@/components/local-time";
 import type { NotificationDTO } from "@/server/notify/types";
 
 const MAX_SHOWN = 50;
@@ -105,9 +105,7 @@ export function NotificationBell({ initial, initialUnread }: { initial: Notifica
                     className={`block px-3 py-2 text-sm hover:bg-zinc-50 ${i.readAt ? "text-zinc-500" : "font-medium text-zinc-900"}`}
                   >
                     <span className="block">{i.summary}</span>
-                    <time dateTime={i.createdAt} className="text-xs font-normal text-zinc-400">
-                      {formatDateTime(i.createdAt)}
-                    </time>
+                    <LocalTime iso={i.createdAt} className="text-xs font-normal text-zinc-400" />
                   </Link>
                 </li>
               ))}

@@ -27,10 +27,20 @@ export function localDateString(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** "Dec 18, 5:30 PM" in the server's local time zone. */
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+export type InstantFormat = "datetime" | "datetime-long" | "date";
+
+const INSTANT_OPTIONS: Record<InstantFormat, Intl.DateTimeFormatOptions> = {
+  datetime: { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
+  "datetime-long": { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" },
+  date: { month: "short", day: "numeric", year: "numeric" },
+};
+
+/** A moment in time, e.g. "Dec 18, 5:30 PM". Without `timeZone` it uses the runtime's own zone. */
+export function formatInstant(iso: string | Date, format: InstantFormat, timeZone?: string): string {
+  return new Date(iso).toLocaleString("en-US", { ...INSTANT_OPTIONS[format], timeZone });
 }
+
+export const formatDateTime = (iso: string, timeZone?: string): string => formatInstant(iso, "datetime", timeZone);
 
 /** "0 B", "12 KB", "3.4 MB", "1.2 GB". */
 export function formatBytes(n: number): string {

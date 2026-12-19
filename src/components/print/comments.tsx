@@ -7,7 +7,7 @@ import { addCommentAction, editCommentAction } from "@/app/(app)/actions";
 import { Markdown } from "@/components/markdown";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { Button } from "@/components/ui/button";
-import { formatDateTime } from "@/lib/format";
+import { LocalTime } from "@/components/local-time";
 import type { CommentDTO } from "@/server/services/comments";
 
 function CommentItem({ comment, printId, mine }: { comment: CommentDTO; printId: string; mine: boolean }) {
@@ -20,7 +20,7 @@ function CommentItem({ comment, printId, mine }: { comment: CommentDTO; printId:
     <li className="rounded-md border border-zinc-200 bg-card p-3 text-sm">
       <div className="mb-1 flex items-baseline gap-2 text-xs text-zinc-500">
         <span className="font-medium text-zinc-800">{comment.authorName}</span>
-        <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
+        <LocalTime iso={comment.createdAt} />
         {comment.editedAt && <span>(edited)</span>}
         {mine && !editing && (
           <button type="button" className="ml-auto underline" onClick={() => setEditing(true)}>
