@@ -6,6 +6,7 @@ test.describe.configure({ mode: "serial" });
 const mom = account("mom");
 const TITLE = "Lifecycle bracket";
 let printId = "";
+let momTopic = "";
 
 async function dragCard(page: Page, title: string, toColumn: string) {
   const handle = card(page, title).first().getByRole("button", { name: "Drag to move" });
@@ -30,9 +31,11 @@ test("setup: admin adds mom; mom sets her ntfy topic and adds a black print", as
 
   const page = await (await contextFor(browser, mom)).newPage();
   await page.goto("/settings");
-  await page.getByLabel("Your ntfy topic").fill("mom-prints");
+  await page.getByLabel("Push notifications (ntfy)").check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Notification settings saved")).toBeVisible();
+  momTopic = (await page.locator("code").first().textContent()) ?? "";
+  expect(momTopic).toMatch(/^print-backlog-.+-[0-9a-f]{16}$/);
 
   await page.goto("/prints/new");
   await page.getByLabel("Title").fill(TITLE);
@@ -65,7 +68,7 @@ test("admin drags the card to Printing; history, ntfy and mom's live bell follow
   await expect(admin.getByText("Moved: Backlog → Printing")).toBeVisible();
 
   await expect
-    .poll(async () => (await ntfyRequests()).some((r) => r.body.topic === "mom-prints" && JSON.stringify(r.body).includes(TITLE)))
+    .poll(async () => (await ntfyRequests()).some((r) => r.body.topic === momTopic && JSON.stringify(r.body).includes(TITLE)))
     .toBe(true);
 
   await expect(momPage.getByRole("button", { name: "Notifications, 1 unread" })).toBeVisible();

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { type NotifyPrefs, appSettings, user } from "@/db/schema";
@@ -44,16 +45,24 @@ export async function getMyNotifySettings(actor: Actor): Promise<NotifySettingsD
   return { ntfyTopic: row?.topic ?? null, prefs: row?.prefs ?? {} };
 }
 
-export async function updateMyNotifyPrefs(actor: Actor, input: { ntfyTopic: string | null; prefs: NotifyPrefs }): Promise<void> {
-  const topic = input.ntfyTopic?.trim() || null;
-  if (topic && !/^[A-Za-z0-9_-]{1,64}$/.test(topic)) {
-    throw new ValidationError("Topic can use letters, digits, - and _ (up to 64 characters)");
-  }
+/** `print-backlog-{username}-{random}`: the random part makes the topic unguessable. */
+export function generateNtfyTopic(username: string | null): string {
+  const name = (username ?? "user").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "user";
+  return `print-backlog-${name}-${randomBytes(8).toString("hex")}`;
+}
+
+/**
+ * Turning push on gives the user a generated topic (an existing one is kept, so the phone stays
+ * subscribed); turning it off clears it.
+ */
+export async function updateMyNotifyPrefs(actor: Actor, input: { ntfyEnabled: boolean; prefs: NotifyPrefs }): Promise<void> {
   const prefs: NotifyPrefs = {};
   for (const type of NOTIFY_EVENT_TYPES) {
     const v = input.prefs[type];
     if (typeof v === "boolean") prefs[type] = v;
   }
+  const [row] = await db.select({ topic: user.ntfyTopic, username: user.username }).from(user).where(eq(user.id, actor.id));
+  const topic = input.ntfyEnabled ? (row?.topic ?? generateNtfyTopic(row?.username ?? null)) : null;
   await db.update(user).set({ ntfyTopic: topic, notifyPrefs: prefs }).where(eq(user.id, actor.id));
 }
 

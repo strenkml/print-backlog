@@ -29,6 +29,19 @@ function LoginForm() {
     router.refresh();
   }
 
+  async function onPasskey() {
+    setBusy(true);
+    setError(null);
+    const { error } = await authClient.signIn.passkey();
+    setBusy(false);
+    if (error) {
+      setError(error.message ?? "Passkey sign-in failed.");
+      return;
+    }
+    router.replace(safeNext(params.get("next")));
+    router.refresh();
+  }
+
   return (
     <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg border border-zinc-200 bg-card p-6 shadow-sm">
       <h1 className="text-xl font-semibold">Print Backlog</h1>
@@ -43,6 +56,9 @@ function LoginForm() {
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <button disabled={busy} className="w-full rounded bg-primary px-3 py-2 text-primary-foreground disabled:opacity-60">
         {busy ? "Signing in…" : "Sign in"}
+      </button>
+      <button type="button" disabled={busy} onClick={onPasskey} className="w-full rounded border border-zinc-300 px-3 py-2 text-sm disabled:opacity-60">
+        Sign in with a passkey
       </button>
     </form>
   );

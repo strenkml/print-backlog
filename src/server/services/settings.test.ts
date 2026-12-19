@@ -66,24 +66,29 @@ describe("app settings", () => {
 });
 
 describe("my notify prefs", () => {
-  it("saves the topic and per-event toggles for the caller only", async () => {
-    const dad = await makeUser("member");
+  it("turns push on with a generated print-backlog-{username}-{random} topic, for the caller only", async () => {
+    const dad = await makeUser("member", {}, "Dad.Smith");
     const sis = await makeUser("member");
-    await updateMyNotifyPrefs(dad, { ntfyTopic: " dad-prints ", prefs: { commented: false, moved: true } });
-    expect(await getMyNotifySettings(dad)).toEqual({ ntfyTopic: "dad-prints", prefs: { commented: false, moved: true } });
+    await updateMyNotifyPrefs(dad, { ntfyEnabled: true, prefs: { commented: false, moved: true } });
+    const mine = await getMyNotifySettings(dad);
+    expect(mine.ntfyTopic).toMatch(/^print-backlog-dadsmith-[0-9a-f]{16}$/);
+    expect(mine.prefs).toEqual({ commented: false, moved: true });
     expect(await getMyNotifySettings(sis)).toEqual({ ntfyTopic: null, prefs: {} });
   });
 
-  it("clears the topic when blank and drops unknown event types", async () => {
+  it("keeps the same topic when saved again while on", async () => {
     const dad = await makeUser("member");
-    await updateMyNotifyPrefs(dad, { ntfyTopic: "x", prefs: {} });
-    await updateMyNotifyPrefs(dad, { ntfyTopic: "", prefs: { bogus: false, deleted: false } as never });
-    expect(await getMyNotifySettings(dad)).toEqual({ ntfyTopic: null, prefs: { deleted: false } });
+    await updateMyNotifyPrefs(dad, { ntfyEnabled: true, prefs: {} });
+    const first = (await getMyNotifySettings(dad)).ntfyTopic;
+    await updateMyNotifyPrefs(dad, { ntfyEnabled: true, prefs: { moved: false } });
+    expect((await getMyNotifySettings(dad)).ntfyTopic).toBe(first);
   });
 
-  it.each(["has space", "a/b", "x".repeat(65), "../up", "emoji😀"])("rejects topic %j", async (topic) => {
+  it("clears the topic when turned off and drops unknown event types", async () => {
     const dad = await makeUser("member");
-    await expect(updateMyNotifyPrefs(dad, { ntfyTopic: topic, prefs: {} })).rejects.toBeInstanceOf(ValidationError);
+    await updateMyNotifyPrefs(dad, { ntfyEnabled: true, prefs: {} });
+    await updateMyNotifyPrefs(dad, { ntfyEnabled: false, prefs: { bogus: false, deleted: false } as never });
+    expect(await getMyNotifySettings(dad)).toEqual({ ntfyTopic: null, prefs: { deleted: false } });
   });
 });
 

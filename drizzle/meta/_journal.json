@@ -15,6 +15,13 @@
       "when": 1797615170897,
       "tag": "0001_opposite_otto_octavius",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797641504610,
+      "tag": "0002_cute_psylocke",
+      "breakpoints": true
     }
   ]
 }

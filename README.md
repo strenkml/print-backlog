@@ -62,10 +62,14 @@ Open `APP_URL` and sign in as the admin. On every start the app applies database
 
 Disabling a user signs them out at once. A user who owns prints cannot be deleted, only disabled.
 
+### Two-factor sign-in and passkeys
+
+Each person can turn these on under **Settings**. Two-factor uses a code from any authenticator app (Authy, Google Authenticator, 1Password) and gives backup codes. A passkey signs in without a password and skips the code. Passkeys are tied to the hostname in `APP_URL`, so they only work on `localhost` or over `https://`, and they stop working if that hostname changes.
+
 ### ntfy push
 
 1. Admin > Settings: set the ntfy server (`https://ntfy.sh`, or your own) and an access token if the server needs one.
-2. Each person opens **Settings**, picks a hard-to-guess topic (anyone who knows a topic name can read it), subscribes to it in the ntfy app, saves, then presses **Send test push**.
+2. Each person opens **Settings**, turns on **Push notifications (ntfy)** and saves. The app makes a private topic named `print-backlog-{username}-{random}`; subscribe to it in the ntfy app, then press **Send test push**. Turning push off clears the topic.
 
 ## Unraid (or any host with an external database)
 

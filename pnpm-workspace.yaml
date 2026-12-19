@@ -2,3 +2,6 @@ allowBuilds:
   sharp: true
   esbuild: true
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@better-auth/core@1.7.31'
+  - '@better-auth/passkey@1.7.31'

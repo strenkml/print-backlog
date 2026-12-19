@@ -6,7 +6,7 @@ import type { NotifyPrefs } from "@/db/schema";
 import { sendTestNtfy, updateMyNotifyPrefs } from "@/server/services/settings";
 import { requireActor } from "@/server/session";
 
-export async function saveNotifyAction(input: { ntfyTopic: string | null; prefs: NotifyPrefs }): Promise<ActionResult<void>> {
+export async function saveNotifyAction(input: { ntfyEnabled: boolean; prefs: NotifyPrefs }): Promise<ActionResult<void>> {
   const actor = await requireActor();
   try {
     await updateMyNotifyPrefs(actor, input);

@@ -1,7 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { admin, username } from "better-auth/plugins";
+import { passkey } from "@better-auth/passkey";
+import { admin, twoFactor, username } from "better-auth/plugins";
 import { db, schema } from "@/db";
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
@@ -28,12 +29,16 @@ export const auth = betterAuth({
       "/sign-in/username": { window: 60, max: 5 },
       "/sign-in/email": { window: 60, max: 5 },
       "/change-password": { window: 60, max: 5 },
+      "/two-factor/verify-totp": { window: 60, max: 5 },
+      "/two-factor/verify-backup-code": { window: 60, max: 5 },
     },
   },
   advanced: { useSecureCookies: appUrl.startsWith("https://") },
   plugins: [
     username({ minUsernameLength: 3, maxUsernameLength: 32 }),
     admin({ defaultRole: "member", adminRoles: ["admin"] }),
+    twoFactor({ issuer: "Print Backlog" }),
+    passkey({ rpName: "Print Backlog" }),
     nextCookies(),
   ],
 });
