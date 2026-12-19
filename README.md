@@ -115,6 +115,8 @@ mkdir -p /mnt/user/appdata/print-backlog/uploads
 chown -R 1000:1000 /mnt/user/appdata/print-backlog
 ```
 
+Alternatively, leave the folder owned by `nobody` and run the container as that user instead. Turn on Advanced View in the container settings and add `--user 99:100` to **Extra Parameters**. If Docker created the folder as root (it does this when the host path did not exist), run `chown -R 99:100` on it once. The app only writes to the upload folder, so a read-only app directory is fine.
+
 **Updating.** Use Check for Updates and Apply Update in the Docker tab. Migrations run on start. Back up the database first.
 
 **Backups.** Back up the `appdata/print-backlog/uploads` folder and dump the database with `pg_dump` from wherever Postgres runs.
