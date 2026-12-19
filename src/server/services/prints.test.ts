@@ -492,6 +492,22 @@ describe("drafts", () => {
     expect(await eventsFor(d.id)).toHaveLength(1);
   });
 
+  it("lets an admin change a draft's owner and column, and ignores that from the owner", async () => {
+    const dad = await makeUser("member");
+    const mom = await makeUser("member");
+    const matt = await makeUser("admin");
+    const d = await createPrint(dad, validInput(), { draft: true });
+    const byDad = await updatePrint(dad, d.id, validInput({ requesterId: mom.id, columnId: printing.id }));
+    expect(byDad).toMatchObject({ requesterId: dad.id, columnId: backlog.id });
+
+    const byMatt = await updatePrint(matt, d.id, validInput({ requesterId: mom.id, columnId: printing.id }));
+    expect(byMatt).toMatchObject({ requesterId: mom.id, columnId: printing.id, isDraft: true });
+    const live = await updatePrint(matt, d.id, validInput({ requesterId: mom.id, columnId: done.id }), { publish: true });
+    expect(live).toMatchObject({ columnId: done.id, isDraft: false });
+    expect(live.completedAt).not.toBeNull();
+    await expect(updatePrint(matt, (await createPrint(dad, validInput(), { draft: true })).id, validInput({ columnId: "00000000-0000-4000-8000-000000000000" }))).rejects.toBeInstanceOf(ValidationError);
+  });
+
   it("blocks moving a draft and deletes one without a history event", async () => {
     const dad = await makeUser("member", { canMove: true });
     const d = await createPrint(dad, validInput(), { draft: true });

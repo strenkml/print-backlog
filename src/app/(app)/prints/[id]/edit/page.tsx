@@ -3,8 +3,9 @@ import { updatePrintAction } from "@/app/(app)/actions";
 import { PrintForm } from "@/components/print-form/print-form";
 import { detailToInput } from "@/lib/print-form-values";
 import { NotFoundError, can } from "@/server/authz";
-import { getFilterOptions } from "@/server/services/lookups";
+import { getFilterOptions, listColumns } from "@/server/services/lookups";
 import { getPrint } from "@/server/services/prints";
+import { listUsers } from "@/server/services/users";
 import { requireActor } from "@/server/session";
 
 export default async function EditPrintPage({ params }: PageProps<"/prints/[id]/edit">) {
@@ -16,6 +17,9 @@ export default async function EditPrintPage({ params }: PageProps<"/prints/[id]/
   });
   if (!can(actor, "edit", print)) redirect(`/prints/${id}`);
   const options = await getFilterOptions(actor);
+  // An admin can still reassign a draft's owner and column; once it is filed, the board does that.
+  const placing = print.isDraft && actor.role === "admin";
+  const [users, columns] = placing ? await Promise.all([listUsers(actor), listColumns()]) : [[], []];
   return (
     <>
       <h1 className="mb-4 text-xl font-semibold">{print.isDraft ? "Edit draft" : "Edit print"}</h1>
@@ -23,8 +27,13 @@ export default async function EditPrintPage({ params }: PageProps<"/prints/[id]/
         mode="edit"
         isDraft={print.isDraft}
         isAdmin={actor.role === "admin"}
-        initial={detailToInput(print)}
-        options={{ labels: options.labels, printers: options.printers }}
+        initial={placing ? { ...detailToInput(print), requesterId: print.requesterId, columnId: print.columnId } : detailToInput(print)}
+        options={{
+          labels: options.labels,
+          printers: options.printers,
+          owners: users.filter((u) => !u.banned || u.id === print.requesterId).map((u) => ({ id: u.id, name: u.name })),
+          columns: columns.map((c) => ({ id: c.id, name: c.name, starts: c.startsHere })),
+        }}
         onSubmit={updatePrintAction.bind(null, id)}
       />
     </>

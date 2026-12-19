@@ -260,12 +260,12 @@ export function PrintForm({
         />
       )}
 
-      {isAdmin && mode === "create" && ((options.owners?.length ?? 0) > 0 || (options.columns?.length ?? 0) > 0) && (
+      {isAdmin && (mode === "create" || isDraft) && ((options.owners?.length ?? 0) > 0 || (options.columns?.length ?? 0) > 0) && (
         <section className="grid gap-4 sm:grid-cols-2">
           {options.owners && options.owners.length > 0 && (
             <Field label="Owner" htmlFor="requesterId" hint="Who this print is for. They see it on their board and hear about comments and questions.">
               <select id="requesterId" className={selectClass} {...register("requesterId", { setValueAs: (v) => v || null })}>
-                <option value="">Me</option>
+                {mode === "create" && <option value="">Me</option>}
                 {options.owners.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.name}
@@ -277,7 +277,7 @@ export function PrintForm({
           {options.columns && options.columns.length > 0 && (
             <Field label="Column" htmlFor="columnId" hint="Where it lands on the board.">
               <select id="columnId" className={selectClass} {...register("columnId", { setValueAs: (v) => v || null })}>
-                <option value="">Default ({options.columns.find((c) => c.starts)?.name ?? options.columns[0].name})</option>
+                {mode === "create" && <option value="">Default ({options.columns.find((c) => c.starts)?.name ?? options.columns[0].name})</option>}
                 {options.columns.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
