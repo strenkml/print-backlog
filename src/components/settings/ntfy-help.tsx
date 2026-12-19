@@ -17,7 +17,7 @@ export function NtfyHelp({ server }: { server: string | null }) {
             Install the ntfy app: <strong>ntfy</strong> on the App Store (iPhone), Google Play or F-Droid (Android). On a computer you can use the web
             app at <code className="rounded bg-zinc-100 px-1 py-0.5 text-zinc-800">{shown}</code> instead.
           </li>
-          <li>Turn on <strong>Push notifications (ntfy)</strong> above and press <strong>Save</strong>. Your topic name appears under the checkbox. Tap it to select it, then copy it.</li>
+          <li>Turn on <strong>Push notifications (ntfy)</strong> above and press <strong>Save</strong>. Your topic name appears under the checkbox. Press <strong>Copy</strong> next to it.</li>
           <li>
             In the ntfy app, tap <strong>+</strong> and choose <strong>Subscribe to topic</strong>. Paste your topic name.
             {isDefault ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { saveNotifyAction, sendTestPushAction } from "@/app/(app)/settings/actions";
@@ -7,6 +8,29 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { NotifyPrefs, NtfyPriorities } from "@/db/schema";
 import { NTFY_PRIORITY_NAMES, notifyEventsFor } from "@/lib/notify-events";
+
+/** Copies text. The async clipboard API needs https or localhost, so fall back to a hidden textarea for plain http. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
+}
+
+async function copyTopic(topic: string) {
+  if (await copyText(topic)) toast.success("Topic copied");
+  else toast.error("Could not copy. Select the topic and copy it by hand.");
+}
 
 export function NotifyForm({
   initialTopic,
@@ -50,9 +74,15 @@ export function NotifyForm({
           Push notifications (ntfy)
         </label>
         {enabled && initialTopic && !dirty ? (
-          <p className="text-xs text-zinc-500">
-            Subscribe to <code className="rounded bg-zinc-100 px-1 py-0.5 text-zinc-800 select-all">{initialTopic}</code> in the ntfy app, then send a test.
-          </p>
+          <div className="space-y-1.5 text-xs text-zinc-500">
+            <p>Subscribe to this topic in the ntfy app, then send a test.</p>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 break-all rounded bg-zinc-100 px-1.5 py-1 text-sm text-zinc-800 select-all">{initialTopic}</code>
+              <Button type="button" variant="outline" size="sm" onClick={() => copyTopic(initialTopic)}>
+                <Copy className="size-3.5" /> Copy
+              </Button>
+            </div>
+          </div>
         ) : (
           <p className="text-xs text-zinc-500">
             {enabled ? "Save to get your private topic name." : "Turn on to get a private topic to subscribe to in the ntfy app."}
