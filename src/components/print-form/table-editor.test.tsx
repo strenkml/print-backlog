@@ -142,7 +142,7 @@ describe("TableEditor", () => {
     expect(state().columns).toHaveLength(0);
   });
 
-  it("Enter in a cell adds a row on the last row and moves down otherwise, without submitting the form", async () => {
+  it("Enter in a cell goes to the first column of the next row, adding a row after the last, without submitting the form", async () => {
     const user = userEvent.setup();
     let submitted = false;
     render(
@@ -164,8 +164,30 @@ describe("TableEditor", () => {
     await user.click(screen.getByLabelText("Quantity, row 3"));
     await user.keyboard("{Enter}");
     expect(state().rows).toHaveLength(4);
-    expect(screen.getByLabelText("Quantity, row 4")).toHaveFocus();
+    expect(screen.getByLabelText("Length, row 4")).toHaveFocus();
     expect(submitted).toBe(false);
+  });
+
+  it("arrow keys move between cells, leaving a text cell only at the caret's edge", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ ...withCols, rows: [{ values: { length: "ab" }, qty: 1, printedCount: 0 }, { values: {}, qty: 1, printedCount: 0 }] }} />);
+    const len1 = screen.getByLabelText("Length, row 1");
+    await user.click(len1);
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByLabelText("Length, row 2")).toHaveFocus();
+    await user.keyboard("{ArrowUp}");
+    expect(len1).toHaveFocus();
+
+    // Caret mid-text: right arrow moves the caret, not the focus.
+    (len1 as HTMLInputElement).setSelectionRange(0, 0);
+    await user.keyboard("{ArrowRight}");
+    expect(len1).toHaveFocus();
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(screen.getByLabelText("Width, row 1")).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByLabelText("Quantity, row 1")).toHaveFocus();
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(len1).toHaveFocus();
   });
 
   it("shows printed counts read-only unless canEditPrinted", async () => {

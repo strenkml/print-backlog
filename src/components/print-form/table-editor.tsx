@@ -29,6 +29,17 @@ const td = "border border-zinc-200 p-0";
  * A cell input whose column grows to fit its text: an invisible copy of the value sits in the same
  * grid cell, so the cell is as wide as the longest value in the column (never narrower than 5rem).
  */
+/**
+ * Left and right only leave a cell once the caret is at that edge, or the whole value is selected
+ * (which is how a cell looks right after arriving in it). Number inputs report no caret and always count.
+ */
+function atEdge(input: HTMLInputElement, edge: "start" | "end"): boolean {
+  const { selectionStart: from, selectionEnd: to, value } = input;
+  if (from === null || to === null) return true;
+  if (from === 0 && to === value.length) return true;
+  return from === to && from === (edge === "start" ? 0 : value.length);
+}
+
 function FitInput({ value, label, onChange, inputProps }: { value: string; label: string; onChange: (v: string) => void; inputProps?: React.ComponentProps<"input"> }) {
   return (
     <div className="grid min-w-20">
@@ -110,7 +121,7 @@ export function TableEditor({
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const total = rows.reduce((n, r) => n + r.qty, 0);
 
-  // Enter in a cell never submits the form: on the last row it adds a row, elsewhere it drops to the row below.
+  // Enter in a cell never submits the form: on the last row it adds a row, elsewhere it drops to the row below. Either way the caret lands in the first column. Arrow keys move between cells.
   const tableRef = useRef<HTMLTableElement>(null);
   const pendingFocus = useRef<{ row: number; col: number } | null>(null);
   const focusCell = (row: number, col: number) => {
@@ -123,16 +134,32 @@ export function TableEditor({
     focusCell(pendingFocus.current.row, pendingFocus.current.col);
     pendingFocus.current = null;
   }, [rows.length]);
+  const lastCol = columns.length + (canEditPrinted ? 1 : 0);
   const cell = (row: number, col: number): React.ComponentProps<"input"> => ({
     "data-row": row,
     "data-col": col,
     onKeyDown: (e) => {
-      if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-      e.preventDefault();
-      if (row < rows.length - 1) focusCell(row + 1, col);
-      else if (rows.length < MAX_ROWS) {
-        pendingFocus.current = { row: rows.length, col };
-        onChange({ ...value, rows: [...rows, { values: {}, qty: 1, printedCount: 0 }] });
+      if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const input = e.currentTarget;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (row < rows.length - 1) focusCell(row + 1, 0);
+        else if (rows.length < MAX_ROWS) {
+          pendingFocus.current = { row: rows.length, col: 0 };
+          onChange({ ...value, rows: [...rows, { values: {}, qty: 1, printedCount: 0 }] });
+        }
+      } else if (e.key === "ArrowDown" && row < rows.length - 1) {
+        e.preventDefault();
+        focusCell(row + 1, col);
+      } else if (e.key === "ArrowUp" && row > 0) {
+        e.preventDefault();
+        focusCell(row - 1, col);
+      } else if (e.key === "ArrowLeft" && col > 0 && atEdge(input, "start")) {
+        e.preventDefault();
+        focusCell(row, col - 1);
+      } else if (e.key === "ArrowRight" && col < lastCol && atEdge(input, "end")) {
+        e.preventDefault();
+        focusCell(row, col + 1);
       }
     },
   } as React.ComponentProps<"input">);
