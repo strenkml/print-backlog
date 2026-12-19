@@ -51,6 +51,7 @@ Open `APP_URL` and sign in as the admin. On every start the app applies database
 | `ADMIN_PASSWORD` | required | Only used when creating the first admin. Change it in the app afterwards. |
 | `APP_URL` | `http://localhost:3000` | Public address. Must match what the browser uses, or sign-in is refused. An `https://` value turns on secure cookies. |
 | `APP_PORT` | `3000` | Port published on the host. |
+| `TZ` | `UTC` | Timezone for dates and times the server shows, as an [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) like `America/Chicago`. |
 | `NTFY_SERVER_URL`, `NTFY_TOKEN` | empty | Defaults for push. Admin > Settings overrides them. |
 
 ### First users
@@ -101,6 +102,7 @@ Variables to add:
 | `ADMIN_USERNAME` | yes, first start | Name of the first admin. Created only if no user with that name exists. |
 | `ADMIN_PASSWORD` | yes, first start | Password for the first admin, 12+ characters. Ignored once the admin exists; change it in the app afterwards. |
 | `NTFY_SERVER_URL`, `NTFY_TOKEN` | no | Defaults for push. Admin > Settings overrides them. |
+| `TZ` | no | Timezone, e.g. `America/Chicago`. Defaults to UTC. |
 
 `BETTER_AUTH_URL` is optional and defaults to `APP_URL`. `UPLOAD_DIR` is already `/data/uploads` in the image; leave it.
 

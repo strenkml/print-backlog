@@ -33,6 +33,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       NTFY_SERVER_URL: ${NTFY_SERVER_URL:-}
       NTFY_TOKEN: ${NTFY_TOKEN:-}
+      TZ: ${TZ:-UTC}
       UPLOAD_DIR: /data/uploads
     volumes:
       - uploads:/data/uploads
